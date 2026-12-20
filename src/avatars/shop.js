@@ -1,6 +1,6 @@
 // The Avatars page of the BioForce shop (GameMenu "Avatars" tab + the server's buy/avatar/crate rules).
-//  - Mystery Avatar Crate, 90 Leaves: weighted by rarity (LeafCatalog weight), anything can come out,
-//    a repeat gives back floor(90 / 4) = 22 Leaves, and the prize is worn straight away.
+//  - Mystery Avatar Crate, 250 Leaves: weighted by rarity (LeafCatalog weight), anything can come out,
+//    a repeat gives back floor(250 / 4) = 62 Leaves, and the prize is worn straight away.
 //  - "Wear my own look — Free".
 //  - 20 avatar cards: tap one you don't own to buy it (if you have the Leaves) and wear it; tap one you own to wear it.
 // Owned avatars and the one you wear are saved in this browser.
@@ -8,7 +8,7 @@ import { RARITY_COLORS } from './avatars.js';
 
 const ORDER = ['leafRanger', 'beeKeeper', 'turtleDiver', 'tuna', 'ladybug', 'tree', 'foxScout', 'butterfly', 'penguin', 'bush',
   'owlSage', 'ecoBot', 'lionKing', 'treeSpirit', 'whale', 'liger', 'nightBat', 'bugMix', 'fireWolf', 'megaBot'];
-const CRATE = { name: 'Mystery Avatar Crate', icon: '🎁', price: 90 };
+const CRATE = { name: 'Mystery Avatar Crate', icon: '🎁', price: 250 };
 const SPIN = ['🍃', '🐝', '🐢', '🐟', '🐞', '🦊', '🦋', '🐧', '🦉', '🤖', '🦁', '🌳', '🐋', '🐯', '🌿', '🦇', '🪲', '🐺'];
 const C = { bg: [16, 41, 44], panel: [32, 77, 70], leaf: [112, 211, 145], gold: [255, 213, 108], text: [243, 249, 238] };
 const INK = 'rgb(18,32,40)';

@@ -249,9 +249,10 @@ export class GameMenu {
   renderTrails() {
     const cat = this.catalog;
     this.label('🌈 Bold trails that follow you everywhere you walk.', 15);
-    let total = 0, rare = 0;
-    for (const e of Object.values(cat)) if (e.kind === 'cosmetic' && e.crateWeight) { total += e.crateWeight; if (e.price >= 100) rare += e.crateWeight; }
-    this.row(`🌈  MYSTERY TRAIL CRATE — ${cat.trailCrate.price} Leaves\nWin a random trail! 100-Leaf trails: ${rare} in ${total} • Repeat? Get ${Math.floor(cat.trailCrate.price / 4)} Leaves back`,
+    let total = 0, rare = 0, top = 0;
+    for (const e of Object.values(cat)) if (e.kind === 'cosmetic' && e.crateWeight) top = Math.max(top, e.price);
+    for (const e of Object.values(cat)) if (e.kind === 'cosmetic' && e.crateWeight) { total += e.crateWeight; if (e.price >= top) rare += e.crateWeight; }
+    this.row(`🌈  MYSTERY TRAIL CRATE — ${cat.trailCrate.price} Leaves\nWin a random trail! ${top}-Leaf trails: ${rare} in ${total} • Repeat? Get ${Math.floor(cat.trailCrate.price / 4)} Leaves back`,
       () => this.crate('trailCrate'), [150, 200, 255], 52);
     const owned = Wallet.trails(), eq = this.trails.equipped;
     const on = eq && cat[eq] && owned.has(eq);
