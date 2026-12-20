@@ -4,9 +4,17 @@
 // frame, which looks like "go, stop, jerk". On such a computer the pacer draws at a steady 30 fps
 // instead, so every frame moves the same amount. When the graphics chip has room again (it measures
 // its own time per frame with a GPU timer where the browser offers one), it goes back to 60.
-// The picture itself is unchanged: same resolution, same effects.
+// Only with the Resolution setting on Auto (a fixed 1080p/720p/... is left alone).
+// Before locking to 30 it first tries resolution: on screens that draw more than one pixel per layout
+// pixel (laptops at 125-200% scaling) it lowers the drawing resolution in small steps, never below 60% of
+// the window size, while the GPU needs more than ~12.5 ms a frame (room for a steady 60), and raises it again when there is
+// room. Effects, shadows and anti-aliasing stay on.
 export class FramePacer {
-  constructor(renderer, look) {
+  // base(): the full-sharpness pixel ratio for the current quality; setRatio(r): apply a pixel ratio
+  // auto(): true while the player's Resolution setting is Auto (otherwise the resolution is theirs)
+  // lighten(): last resort before 30 fps, e.g. Graphics Auto dropping to Low; true if it changed something
+  constructor(renderer, look, { base, setRatio, auto = () => true, lighten = () => false } = {}) {
+    this.renderer = renderer; this.base = base; this.setRatio = setRatio; this.auto = auto; this.lighten = lighten; this.changedAt = 0;
     this.capped = false;        // true: steady 30 fps
     this.intervals = [];        // recent time between frames (ms), while not capped
     this.gpu = [];              // recent GPU time per frame (ms), when measurable
@@ -44,13 +52,30 @@ export class FramePacer {
   }
 
   decide(t) {
-    if (t - this.switchedAt < 3000) return;                       // give each mode a few seconds
+    const gpu = this.gpu.length >= 15 ? this.median(this.gpu) : null;
+    // 1. resolution: 1/8 steps (1/4 when far too slow), at most every half second
+    if (this.base && this.auto() && t - this.changedAt > 500) {
+      const full = this.base(), floor = Math.min(full, 1) * 0.6, cur = this.renderer.getPixelRatio();
+      const slow = gpu != null ? gpu > 12.5 : (!this.capped && this.intervals.length >= 30 && this.median(this.intervals) > 19);
+      const roomy = gpu != null && gpu < 7.5;
+      let next = cur;
+      if (slow && cur > floor + 1e-3) next = Math.max(floor, cur - (gpu != null && gpu > 20 ? 0.25 : 0.125));
+      else if (roomy && cur < full - 1e-3) next = Math.min(full, cur + 0.125);
+      if (next !== cur) {
+        this.setRatio(next); this.changedAt = t; this.gpu.length = 0; this.intervals.length = 0;
+        if (this.capped && next < cur) return;
+        if (!this.capped || next < cur) return;
+      }
+      if (slow && cur > floor + 1e-3) return;      // still stepping down: don't lock to 30 yet
+      // lowest resolution and still slow: lighter graphics (Auto only), then measure again
+      if (slow && this.lighten()) { this.changedAt = t; this.gpu.length = 0; this.intervals.length = 0; return; }
+    }
+    // 2. steady 30 when even the lowest resolution can't hold 60
+    if (t - this.switchedAt < 3000) return;
     if (!this.capped) {
-      // most frames miss the 60 Hz refresh: lock to an even 30
       if (this.intervals.length >= 60 && this.median(this.intervals) > 19) this.set(true, t);
-    } else if (this.hasGpuTimer) {
-      // the graphics chip now finishes well inside one refresh: back to 60
-      if (this.gpu.length >= 60 && this.median(this.gpu) < 11) this.set(false, t);
+    } else if (gpu != null) {
+      if (this.gpu.length >= 60 && gpu < 11) this.set(false, t);
     } else if (t - this.switchedAt > 20000) this.set(false, t);   // no timer: try 60 again now and then
   }
 

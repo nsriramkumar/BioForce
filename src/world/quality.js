@@ -4,15 +4,43 @@
 //  - High: shadows, glow and colour grade, up to 2x screen sharpness.
 //  - Low: no shadows, no glow pass (the colours stay the same), 1x screen sharpness, shorter view distance.
 const KEY = 'bf.graphics';
+// Resolution, like a video player's quality menu: 'auto' (pacer.js picks it from how fast this computer
+// draws) or a fixed height in pixels (1080, 720, 480, 360) stretched to fill the window.
+const RES_KEY = 'bf.resolution';
+export const RESOLUTIONS = ['auto', 1080, 720, 480, 360];
 
 export class Quality {
   constructor({ renderer, look, env, camera, scene, onChange }) {
     Object.assign(this, { renderer, look, env, camera, scene, onChange });
     this.setting = localStorage.getItem(KEY) || 'auto';
+    const r = localStorage.getItem(RES_KEY);
+    this.resolution = RESOLUTIONS.includes(+r) ? +r : 'auto';
     this.level = this.setting === 'auto' ? Quality.guess() : this.setting;
     this.watch = { t: 0, slow: 0, done: this.setting !== 'auto' || this.level === 'low' };
     this.apply();
   }
+
+  // full sharpness for this screen and detail level (pixels drawn per layout pixel)
+  fullRatio() { return Math.min(devicePixelRatio, this.level === 'high' ? 2 : 1); }
+
+  // the pixel ratio the chosen resolution needs in this window (auto: full; pacer.js lowers it if needed)
+  applyResolution() {
+    const ratio = this.resolution === 'auto' ? this.fullRatio()
+      : Math.min(2, Math.max(0.2, this.resolution / Math.max(1, innerHeight)));
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(innerWidth, innerHeight);
+    this.look?.setSize();
+  }
+
+  setResolution(res) {
+    this.resolution = res;
+    localStorage.setItem(RES_KEY, String(res));
+    this.applyResolution();
+    this.onChange?.(this.level, this.setting);
+  }
+
+  // what is being drawn now, as a video-style name: "720p"
+  get drawnName() { return this.renderer.domElement.height + 'p'; }
 
   static guess() {
     const coarse = matchMedia('(pointer: coarse)').matches;
@@ -32,8 +60,7 @@ export class Quality {
   apply() {
     const high = this.level === 'high';
     const r = this.renderer;
-    r.setPixelRatio(Math.min(devicePixelRatio, high ? 2 : 1));
-    r.setSize(innerWidth, innerHeight);
+    this.applyResolution();
     r.shadowMap.enabled = high;
     this.env.sun.castShadow = high;
     this.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });

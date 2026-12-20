@@ -11,6 +11,7 @@
 // Left out on the web (they need Roblox or a server): MUTATE and TROLL (other players, the 3D hub), INVITE,
 // SURVEY and BUG (they send to the team's server), HICOP (the hub obby).
 import { Save, Wallet } from '../game/save.js';
+import { RESOLUTIONS } from '../world/quality.js';
 
 const C = { bg: [16, 41, 44], panel: [32, 77, 70], leaf: [112, 211, 145], gold: [255, 213, 108], text: [243, 249, 238] };
 const INK = 'rgb(18,32,40)';
@@ -414,8 +415,20 @@ export class GameMenu {
     this.row(`Graphics: ${names[q.setting]}${q.setting === 'auto' ? ` (now ${q.level === 'high' ? 'High' : 'Low'})` : ''}`, () => {
       const order = ['auto', 'high', 'low']; q.set(order[(order.indexOf(q.setting) + 1) % 3]); this.say('Settings saved.');
     });
+    // Resolution, like a video player's quality menu
+    const res = el('div', `display:flex;align-items:center;gap:6px;flex:none;flex-wrap:wrap;justify-content:center`);
+    res.appendChild(el('div', `font:700 17px/1 ${GOTHAM};color:rgb(${C.text});margin-right:4px`, 'Resolution:'));
+    for (const v of RESOLUTIONS) {
+      const on = q.resolution === v;
+      const name = v === 'auto' ? `Auto${on ? ` (now ${q.drawnName})` : ''}` : v + 'p';
+      const b = el('button', `min-height:38px;padding:0 12px;border-radius:10px;border:3px solid ${on ? 'rgb(255,213,108)' : 'rgba(255,255,255,.25)'};
+        background:${on ? 'rgb(40,150,90)' : 'rgb(45,60,66)'};color:#fff;font:700 16px/1 ${GOTHAM};cursor:pointer`, name);
+      b.onclick = () => { q.setResolution(v); this.say(v === 'auto' ? 'Resolution: Auto. It picks the sharpest your computer can run smoothly.' : `Resolution: ${v}p.`); };
+      res.appendChild(b);
+    }
+    this.content.appendChild(res);
     this.row(`Music: ${this.audio.music ? 'ON' : 'OFF'}`, () => { this.audio.setMusic(!this.audio.music); this.refreshMusic(); this.say('Settings saved.'); });
-    this.label('My visual effects turns your trail on or off. Graphics: Low is smoother on phones and older computers.', 16);
+    this.label('My visual effects turns your trail on or off. Graphics: Low is smoother on phones and older computers. Lower resolution (480p, 360p) runs faster but looks softer.', 16);
   }
 
   // ---------- Rate ----------

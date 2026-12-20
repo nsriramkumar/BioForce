@@ -209,8 +209,8 @@ run.onHub = () => goHub();
 addEventListener('keydown', e => { if (e.code === 'KeyR' && mode === 'course') run.die(true); }); // Roblox's Reset Character
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  look.setSize();
+  if (quality.resolution === 'auto') { renderer.setSize(innerWidth, innerHeight); look.setSize(); }
+  else quality.applyResolution();   // a fixed 720p etc. stays 720 rows tall in the new window size
 });
 
 // ---------- splash ----------
@@ -243,7 +243,14 @@ const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.V
 renderer.info.autoReset = false;
 const clock0 = performance.now();
 let lastT = performance.now(), frames = 0, fpsT = lastT, fps = 0, busyWas = null;
-const pacer = new FramePacer(renderer, look);   // steady 30 fps on computers that can't hold 60 (pacer.js)
+// smooth play on slower computers: lower drawing resolution a little, then a steady 30 fps (pacer.js)
+const pacer = new FramePacer(renderer, look, {
+  base: () => quality.fullRatio(),
+  setRatio: r => { renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight); look.setSize(); },
+  auto: () => quality.resolution === 'auto',
+  // Graphics on Auto: switch to Low (no shadows or glow) if even the lowest resolution is too slow
+  lighten: () => { if (quality.setting !== 'auto' || quality.level === 'low') return false; quality.level = 'low'; quality.watch.done = true; quality.apply(); return true; },
+});
 window.__pacer = pacer;
 renderer.setAnimationLoop(t => {
   if (!pacer.frame(t)) return;
