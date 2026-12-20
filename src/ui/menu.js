@@ -436,7 +436,7 @@ export class GameMenu {
     this.content.appendChild(speed);
     if (gpu.software) this.label('⚠ Your browser is not using your graphics chip, so the game will be very slow. Turn on "Use graphics acceleration when available" in your browser settings, then restart the browser.', 15, [255, 150, 120]);
     this.row(`Music: ${this.audio.music ? 'ON' : 'OFF'}`, () => { this.audio.setMusic(!this.audio.music); this.refreshMusic(); this.say('Settings saved.'); });
-    this.label('My visual effects turns your trail on or off. Graphics: Low is smoother on phones and older computers. Lower resolution (480p, 360p) runs faster but looks softer.', 16);
+    this.label('My visual effects turns your trail on or off. Graphics: Low is smoother on phones and older computers. Lower resolution (480p, 360p, 240p) runs faster but looks softer.', 16);
   }
 
   // ---------- Rate ----------
