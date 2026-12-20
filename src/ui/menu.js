@@ -420,10 +420,10 @@ export class GameMenu {
     res.appendChild(el('div', `font:700 17px/1 ${GOTHAM};color:rgb(${C.text});margin-right:4px`, 'Resolution:'));
     for (const v of RESOLUTIONS) {
       const on = q.resolution === v;
-      const name = v === 'auto' ? `Auto${on ? ` (now ${q.drawnName})` : ''}` : v + 'p';
+      const name = v === 'auto' ? 'Auto' : v + 'p';
       const b = el('button', `min-height:38px;padding:0 12px;border-radius:10px;border:3px solid ${on ? 'rgb(255,213,108)' : 'rgba(255,255,255,.25)'};
         background:${on ? 'rgb(40,150,90)' : 'rgb(45,60,66)'};color:#fff;font:700 16px/1 ${GOTHAM};cursor:pointer`, name);
-      b.onclick = () => { q.setResolution(v); this.say(v === 'auto' ? 'Resolution: Auto. It picks the sharpest your computer can run smoothly.' : `Resolution: ${v}p.`); };
+      b.onclick = () => { q.setResolution(v); this.say(v === 'auto' ? 'Resolution: Auto (360p, lower if your computer needs it).' : `Resolution: ${v}p.`); };
       res.appendChild(b);
     }
     this.content.appendChild(res);
@@ -436,7 +436,7 @@ export class GameMenu {
     this.content.appendChild(speed);
     if (gpu.software) this.label('⚠ Your browser is not using your graphics chip, so the game will be very slow. Turn on "Use graphics acceleration when available" in your browser settings, then restart the browser.', 15, [255, 150, 120]);
     this.row(`Music: ${this.audio.music ? 'ON' : 'OFF'}`, () => { this.audio.setMusic(!this.audio.music); this.refreshMusic(); this.say('Settings saved.'); });
-    this.label('My visual effects turns your trail on or off. Graphics: Low is smoother on phones and older computers. Lower resolution (480p, 360p, 240p) runs faster but looks softer.', 16);
+    this.label('My visual effects turns your trail on or off. Graphics: Low is smoother on phones and older computers. Lower resolution (250p, 100p) runs faster but looks softer.', 16);
   }
 
   // ---------- Rate ----------

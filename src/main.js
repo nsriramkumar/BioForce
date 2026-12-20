@@ -210,7 +210,7 @@ run.onHub = () => goHub();
 addEventListener('keydown', e => { if (e.code === 'KeyR' && mode === 'course') run.die(true); }); // Roblox's Reset Character
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  if (quality.resolution === 'auto') { renderer.setSize(innerWidth, innerHeight); look.setSize(); }
+  if (quality.resolution === 'auto') { renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), quality.fullRatio())); renderer.setSize(innerWidth, innerHeight); look.setSize(); }   // Auto stays at most 360p
   else quality.applyResolution();   // a fixed 720p etc. stays 720 rows tall in the new window size
 });
 
