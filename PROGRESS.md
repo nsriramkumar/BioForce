@@ -424,3 +424,4 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
 
 - 240p resolution option. A fixed resolution (e.g. 1080p) that is too slow now switches Graphics Auto to Low instead of dropping to a choppy 30 fps.
 - Resolutions are now Auto, 480p, 360p, 250p, 240p, 100p (1080p and 720p removed as too slow). Auto draws at most 360p and goes lower only if needed; its chip shows just "Auto". GPU per frame on the Intel UHD laptop: High 9.1/8.2/6.6 ms and Low 5.7/2.9/2.7 ms at 360/250/100p.
+- 2160p (4K) resolution option added at the top; fixed resolutions may now draw up to 4x the window pixels.

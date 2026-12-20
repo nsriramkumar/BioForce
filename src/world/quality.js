@@ -6,9 +6,9 @@
 //    shorter view distance.
 const KEY = 'bf.graphics';
 // Resolution, like a video player's quality menu: 'auto' (pacer.js picks it from how fast this computer
-// draws) or a fixed height in pixels (480, 360, 250, 240, 100) stretched to fill the window.
+// draws) or a fixed height in pixels (2160, 480, 360, 250, 240, 100) stretched to fill the window.
 const RES_KEY = 'bf.resolution';
-export const RESOLUTIONS = ['auto', 480, 360, 250, 240, 100];
+export const RESOLUTIONS = ['auto', 2160, 480, 360, 250, 240, 100];
 
 export class Quality {
   constructor({ renderer, look, env, camera, scene, onChange }) {
@@ -28,7 +28,7 @@ export class Quality {
   // the pixel ratio the chosen resolution needs in this window (auto: 360p; pacer.js lowers it if needed)
   applyResolution() {
     const ratio = this.resolution === 'auto' ? this.fullRatio()
-      : Math.min(2, Math.max(0.05, this.resolution / Math.max(1, innerHeight)));
+      : Math.min(4, Math.max(0.05, this.resolution / Math.max(1, innerHeight)));
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(innerWidth, innerHeight);
     this.look?.setSize();
