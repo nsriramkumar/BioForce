@@ -21,6 +21,12 @@ const BIOMES = [
   { key: 'Grasslands', icon: '🌾', name: 'GRASSLANDS', color: [230, 180, 60], motto: 'Meadows & wildfires' },
 ];
 
+// the "COMING SOON" ribbon on the biomes that are not on the web yet (pos: extra placement CSS)
+function comingSoon(pos) {
+  return el('div', `position:absolute;${pos};border-radius:12px;background:rgb(255,170,40);border:2.5px solid ${INK};box-sizing:border-box;
+    color:#fff;white-space:nowrap;${stroke(2, INK)};box-shadow:0 3px 8px rgba(0,0,0,.35)`, '🚧 COMING SOON');
+}
+
 // ---------------------------------------------------------------- Splash
 export class Splash {
   constructor({ speciesTotal, speciesFound, facts }) {
@@ -76,6 +82,7 @@ export class Splash {
       c.appendChild(el('div', `position:absolute;left:6px;right:6px;top:84px;height:18px;text-align:center;font:700 14px/18px ${GOTHAM};${stroke(2)};white-space:nowrap`, b.motto));
       if (b.key === 'ModernCity') c.appendChild(el('div', `position:absolute;right:-12px;top:-14px;width:60px;height:24px;border-radius:12px;background:rgb(40,180,90);
         border:2.5px solid ${INK};box-sizing:border-box;font-size:14px;line-height:19px;text-align:center`, '✅ PLAY'));
+      else c.appendChild(comingSoon(`left:50%;bottom:-12px;transform:translateX(-50%);font-size:13px;padding:2px 10px`));
       this.cards.appendChild(c);
       return { c, ic };
     });
@@ -120,7 +127,7 @@ export class Splash {
 
   showFact() {
     const s = this.facts[this.factIndex];
-    if (!s) { this.hint.textContent = 'All 4 biomes are open • Pick one and start exploring!'; this.fitHint(); return; }
+    if (!s) { this.hint.textContent = 'Modern City is open now • Forest, Water and Grasslands are coming soon!'; this.fitHint(); return; }
     this.hint.textContent = `💡 Did you know? ${s.icon || ''} ${s.name || ''}: ${s.fact}${s.help ? '  🌱 You can help: ' + s.help : ''}`;
     this.fitHint();
     this.factIndex = (this.factIndex + 1) % this.facts.length;
@@ -258,6 +265,11 @@ export class Hub {
       p.appendChild(el('div', `position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(transparent,rgba(0,0,0,.65));`));
       p.appendChild(el('div', `position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:26px;color:#fff;${stroke(3)}`, `${b.icon} ${b.name}`));
       if (city) p.onclick = e => { e.currentTarget.blur(); this.enterCity(); };
+      else {   // not built on the web yet: greyed picture with a COMING SOON ribbon
+        p.style.filter = 'grayscale(.55) brightness(.8)';
+        p.appendChild(comingSoon(`left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);font-size:22px;padding:6px 16px`));
+        p.title = 'Coming soon';
+      }
       this.portals.appendChild(p);
       return p;
     });
