@@ -4,7 +4,7 @@
 // The left dock, shop, power-ups, daily rewards, settings, ratings and leaderboard follow BioForce's Roblox scripts.
 import * as THREE from 'three';
 import { loadCity } from './world/city.js';
-import { updateLod } from './world/parts.js';
+import { updateLod, setReflectionMap } from './world/parts.js';
 import { ShadowCache } from './world/shadowCache.js';
 import { FramePacer } from './world/pacer.js';
 import { buildCollider } from './world/collision.js';
@@ -45,6 +45,7 @@ const renderer = createRenderer();
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, 6000); // Roblox default FOV 70
 const env = createEnvironment(scene);
+setReflectionMap(env.reflections(renderer));   // sky reflections on Glass, Metal ... (set before the city is built)
 const billboards = new Billboards(camera);
 const look = new Look(renderer);
 const cityAudio = new CityAudio();

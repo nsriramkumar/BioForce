@@ -63,18 +63,30 @@ const LOOK = {
   fabric: { roughness: 1 }, marble: { roughness: 0.3 }, granite: { roughness: 0.6 }, cobblestone: { roughness: 1 },
 };
 
+// Roblox lights shiny materials with reflections of its sky (EnvironmentSpecularScale 1). Here the sky is
+// turned into a reflection map once (main.js) and given to these materials only, how strongly each reflects.
+const SHINY = { glass: 0.6, foil: 1, metal: 0.8, diamondplate: 0.7, ice: 0.8, glacier: 0.6, marble: 0.5 };
+let reflectionMap = null;
+const shinyMaterials = [];
+export function setReflectionMap(texture) {
+  reflectionMap = texture;
+  for (const m of shinyMaterials) { m.envMap = texture; m.needsUpdate = true; }
+}
+
 const cache = new Map();
 export function materialFor(name, color, transparency = 0, vertexColors = false) {
   const look = LOOK[name] || { roughness: 0.6 };
   const key = `${name}|${color ? color.join(',') : 'inst'}|${transparency.toFixed(2)}|${vertexColors}`;
   if (cache.has(key)) return cache.get(key);
-  const opacity = look.glass ? Math.min(1 - transparency, 0.55) : 1 - transparency;
+  // Roblox Glass reads as a light, fairly solid pane (it reflects the sky), not a clear hole
+  const opacity = look.glass ? Math.max(0.45, 1 - transparency * 0.6) : 1 - transparency;
   const m = new THREE.MeshStandardMaterial({
     color: color ? new THREE.Color().setRGB(color[0], color[1], color[2], THREE.SRGBColorSpace) : 0xffffff,
     roughness: look.roughness ?? 0.6, metalness: look.metalness ?? 0,
     transparent: opacity < 1, opacity, depthWrite: opacity >= 0.99, vertexColors,
   });
-  if (look.neon) { m.emissive = m.color.clone(); m.emissiveIntensity = 1.6; m.roughness = 1; }
+  if (look.neon) { m.emissive = m.color.clone(); m.emissiveIntensity = 1.15; m.roughness = 1; }
+  if (SHINY[name]) { m.envMapIntensity = SHINY[name]; if (reflectionMap) m.envMap = reflectionMap; shinyMaterials.push(m); }
   addSurface(m, name);   // Roblox material pattern (concrete, brick, grass ...), see surfaces.js
   cache.set(key, m);
   return m;
@@ -136,7 +148,7 @@ export function buildParts(meta, data, opts = {}) {
       mesh.material = material.clone();
       mesh.material.onBeforeCompile = sh => {
         sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\n totalEmissiveRadiance = vColor.rgb * 1.6;');
+          '#include <emissivemap_fragment>\n totalEmissiveRadiance = vColor.rgb * 1.15;');
       };
     }
     mesh.castShadow = mesh.receiveShadow = b.band < 0.5;

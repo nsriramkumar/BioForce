@@ -24,6 +24,17 @@ function skyDome(sunDir) {
         vec3 c = mix(horizon, mid, smoothstep(0., 0.25, h));
         c = mix(c, top, smoothstep(0.25, 0.9, h));
         if (vDir.y < 0.) c = horizon;
+        // soft clouds low in the sky, like the Roblox skybox's (drawn here, not copied)
+        if (vDir.y > 0.) {
+          vec2 uv = vDir.xz / (vDir.y + 0.12) * 1.6;
+          float n = 0., a = 0.5;
+          for (int i = 0; i < 4; i++) { vec2 q = floor(uv), f = fract(uv); f = f * f * (3. - 2. * f);
+            float h00 = fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5), h10 = fract(sin(dot(q + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5);
+            float h01 = fract(sin(dot(q + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5), h11 = fract(sin(dot(q + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5);
+            n += a * mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y); uv *= 2.03; a *= 0.5; }
+          float cloud = smoothstep(0.55, 0.8, n) * (1. - smoothstep(0.08, 0.45, vDir.y));
+          c = mix(c, vec3(1.), cloud * 0.85);
+        }
         float s = max(dot(normalize(vDir), sun), 0.);
         c += vec3(1., .95, .85) * (pow(s, 1200.) * 6. + pow(s, 60.) * 0.25);   // sun disc and soft glare
         gl_FragColor = vec4(c, 1.);
@@ -87,6 +98,13 @@ export function createEnvironment(scene) {
     },
     // low detail: thicker haze so the shorter view distance fades out instead of cutting off
     setViewDistance(k) { fog.density = 0.00024 / Math.max(0.3, k) ** 1.4; },
+  };
+  // the sky as a reflection map for shiny materials (Glass, Metal ...): Roblox reflects its skybox
+  env.reflections = renderer => {
+    const pm = new THREE.PMREMGenerator(renderer), only = new THREE.Scene();
+    const copy = new THREE.Mesh(sky.geometry, sky.material); copy.scale.setScalar(500); only.add(copy);
+    const tex = pm.fromScene(only, 0, 1, 1000).texture; pm.dispose();
+    return tex;
   };
   return env;
 }

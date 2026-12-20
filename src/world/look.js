@@ -18,7 +18,7 @@ function pass(fragmentShader, uniforms, extra = {}) {
 }
 
 export class Look {
-  constructor(renderer, { brightness = 0.02, contrast = 0.14, saturation = 0.22, tint = [238, 246, 255], bloom = 0.35, threshold = 0.9 } = {}) {
+  constructor(renderer, { brightness = 0.02, contrast = 0.14, saturation = 0.22, tint = [238, 246, 255], bloom = 0.25, threshold = 0.9 } = {}) {
     this.renderer = renderer;
     this.enabled = true;
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

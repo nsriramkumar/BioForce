@@ -121,7 +121,7 @@ export async function loadVehicles(scene, base = './') {
   const glowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   glowMat.onBeforeCompile = sh => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\n totalEmissiveRadiance = vColor.rgb * 1.6;');
+      '#include <emissivemap_fragment>\n totalEmissiveRadiance = vColor.rgb * 1.15;');
   };
   for (const c of cells.values()) { add(c.solid, solidMat, true); add(c.glass, glassMat, false); add(c.glow, glowMat, false); }
   group.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });   // parked: never moves
