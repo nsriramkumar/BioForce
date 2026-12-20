@@ -427,6 +427,14 @@ export class GameMenu {
       res.appendChild(b);
     }
     this.content.appendChild(res);
+    // live speed readout, so a player can see (and tell us) how this computer is doing
+    const gpu = q.gpuInfo;
+    const speed = el('div', `flex:none;text-align:center;font:700 15px/1.35 ${GOTHAM};color:rgb(${C.gold})`);
+    const showSpeed = () => { speed.textContent = `Now: ${q.fps || '…'} fps at ${q.drawnName} · Graphics chip: ${gpu.name}`; };
+    showSpeed();
+    const timer = setInterval(() => { if (!speed.isConnected) clearInterval(timer); else showSpeed(); }, 1000);
+    this.content.appendChild(speed);
+    if (gpu.software) this.label('⚠ Your browser is not using your graphics chip, so the game will be very slow. Turn on "Use graphics acceleration when available" in your browser settings, then restart the browser.', 15, [255, 150, 120]);
     this.row(`Music: ${this.audio.music ? 'ON' : 'OFF'}`, () => { this.audio.setMusic(!this.audio.music); this.refreshMusic(); this.say('Settings saved.'); });
     this.label('My visual effects turns your trail on or off. Graphics: Low is smoother on phones and older computers. Lower resolution (480p, 360p) runs faster but looks softer.', 16);
   }

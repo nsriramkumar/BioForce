@@ -2,7 +2,8 @@
 //  - Auto picks low on phones and small touch tablets, and on devices that report 4 GB of memory or less.
 //    On high, if the game runs under 28 fps for 4 seconds during the first 40 seconds, it drops to low once.
 //  - High: shadows, glow and colour grade, up to 2x screen sharpness.
-//  - Low: no shadows, no glow pass (the colours stay the same), 1x screen sharpness, shorter view distance.
+//  - Low: no shadows, no glow pass (the colours stay the same), 1x screen sharpness, 2x edge smoothing,
+//    shorter view distance.
 const KEY = 'bf.graphics';
 // Resolution, like a video player's quality menu: 'auto' (pacer.js picks it from how fast this computer
 // draws) or a fixed height in pixels (1080, 720, 480, 360) stretched to fill the window.
@@ -42,6 +43,19 @@ export class Quality {
   // what is being drawn now, as a video-style name: "720p"
   get drawnName() { return this.renderer.domElement.height + 'p'; }
 
+  // the graphics chip the browser draws with; software: the browser is not using the graphics chip at all
+  get gpuInfo() {
+    if (!this._gpu) {
+      let name = '';
+      try { const gl = this.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+        name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch { /* unknown */ }
+      const parts = name.replace(/^ANGLE \(/, '').replace(/\)$/, '').split(',').map(x => x.replace(/\(0x[0-9A-F]+\)|Direct3D.*|vs_\d.*|\(\)/gi, '').trim()).filter(Boolean);
+      const short = (parts[1] || parts[0] || '').replace(/\s+/g, ' ');   // "Intel(R) UHD Graphics
+      this._gpu = { name: short || 'unknown', software: /SwiftShader|Basic Render|llvmpipe|Software|Microsoft Basic/i.test(name) };
+    }
+    return this._gpu;
+  }
+
   static guess() {
     const coarse = matchMedia('(pointer: coarse)').matches;
     const small = Math.min(screen.width, screen.height) < 820;
@@ -65,6 +79,9 @@ export class Quality {
     this.env.sun.castShadow = high;
     this.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
     this.look.enabled = high;
+    // edge smoothing: 4x on High, 2x on Low (half the cost, still no jagged edges)
+    const samples = high ? 4 : 2;
+    if (this.look.sceneTarget.samples !== samples) { this.look.sceneTarget.samples = samples; this.look.sceneTarget.dispose(); }
     this.look.setSize();
     this.camera.far = high ? 6000 : 2200;
     this.camera.updateProjectionMatrix();
@@ -74,6 +91,7 @@ export class Quality {
 
   // called every frame with the current fps (auto mode only drops to low once, early on)
   tick(dt, fps) {
+    this.fps = fps;   // shown in Settings
     const w = this.watch;
     if (w.done) return;
     w.t += dt;
