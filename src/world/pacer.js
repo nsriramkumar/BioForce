@@ -76,6 +76,11 @@ export class FramePacer {
         return;
       }
     }
+    // a fixed resolution the player picked (1080p ...) stays, but if it's too slow, lighter graphics (Auto only)
+    if (this.base && !this.auto() && !this.light && gpu != null && gpu > 12.5 && this.gpu.length >= 30 && t - this.changedAt > 1500) {
+      this.light = true;
+      if (this.lighten()) { this.changedAt = t; this.gpu.length = 0; this.intervals.length = 0; return; }
+    }
     // 2. steady 30 when even the lowest resolution can't hold 60
     if (t - this.switchedAt < 3000) return;
     if (!this.capped) {

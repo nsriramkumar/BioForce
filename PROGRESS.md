@@ -421,3 +421,5 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
 - Glass/Metal/Foil/Ice: reflect the sky (PMREM of the sky dome, set before the city builds); glass is a lighter, more solid pane with a faint ripple.
 - Neon a bit less glowing (1.6 → 1.15) and bloom 0.35 → 0.25, Roblox's threshold 2.0 only blooms the brightest parts.
 - Grass/ground/brick/concrete...: stronger Grass pattern plus bump shading from the pattern (Roblox materials have normal maps).
+
+- 240p resolution option. A fixed resolution (e.g. 1080p) that is too slow now switches Graphics Auto to Low instead of dropping to a choppy 30 fps.
