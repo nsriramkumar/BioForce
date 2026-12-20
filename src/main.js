@@ -58,22 +58,14 @@ const shadowCache = new ShadowCache(renderer, scene, env.sun, shadowStatics);
 window.__shadowCache = shadowCache;
 const staticInstanced = []; for (const g of shadowStatics) g.traverse(o => { if (o.isInstancedMesh) staticInstanced.push(o); });
 let staticVersion = -1;
-// Small point lights (eco-yard lamps, 14-stud reach) are switched off while their whole lit sphere is
-// outside the view: nothing on screen changes, and every other pixel skips their lighting maths.
-const lampFrustum = new THREE.Frustum(), lampMatrix = new THREE.Matrix4(), lampSphere = new THREE.Sphere();
-let lamps = [], lampScan = 0, lampsWarm = false;
-function cullLamps() {
-  if (lampScan-- <= 0) { lampScan = 120; lamps = []; scene.traverse(o => { if (o.isPointLight && o.distance > 0) lamps.push(o); }); }
-  if (!lamps.length) return;
-  if (!lampsWarm) {   // build the "lamps off" shaders once now, so switching later never stutters
-    lampsWarm = true; lamps.forEach(l => { l.visible = false; }); renderer.compile(scene, camera); lamps.forEach(l => { l.visible = true; });
-  }
-  camera.updateMatrixWorld();
-  lampFrustum.setFromProjectionMatrix(lampMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  for (const l of lamps) {
-    l.getWorldPosition(lampSphere.center); lampSphere.radius = l.distance;
-    l.visible = l.userData.lampOn !== false && lampFrustum.intersectsSphere(lampSphere);   // lampOn: the yard's own on/off
-  }
+// Build every shader before play: three.js otherwise builds one the first time its object comes into
+// view, which froze the game for up to a second when turning. The number of lights never changes
+// during play (yard bulbs dim instead of being removed), so these shaders stay the ones in use.
+let shadersWarmFor = null;
+function warmShaders() {
+  if (shadersWarmFor === mode) return; shadersWarmFor = mode;   // again when a course starts: its pieces appear then
+  const p = renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
+  p.catch(() => {});
 }
 const smoke = new Smoke(scene);
 const courses = await step(loadCourses(scene, city, billboards, './'), 2);
@@ -288,7 +280,7 @@ renderer.setAnimationLoop(t => {
   powerUps.update(mode !== 'course' || menu.hiddenGui);
   smoke.update(dt, camera.position);
   updateLod(camera.position);
-  cullLamps();
+  warmShaders();
   // a city part was hidden or shown (a course start, a collected eco prop ...): redraw the cached shadows
   let ver = 0; for (const m of staticInstanced) ver += m.instanceMatrix.version + (m.visible ? 0 : 1e6);
   if (ver !== staticVersion) { staticVersion = ver; shadowCache.invalidate(); }
