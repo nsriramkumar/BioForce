@@ -1,0 +1,7 @@
+/* Roblox's UI fonts, copied from the Roblox install. Both are free under the SIL Open Font License 1.1
+   (https://openfontlicense.org): Fredoka One (Milena Brandão) and Montserrat (Julieta Ulanovsky),
+   which Roblox uses for its "Gotham" fonts. */
+@font-face { font-family: 'Fredoka One'; src: url('FredokaOne-Regular.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Gotham'; src: url('Montserrat-Medium.ttf') format('truetype'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: 'Gotham'; src: url('Montserrat-Bold.ttf') format('truetype'); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: 'Gotham'; src: url('Montserrat-Black.ttf') format('truetype'); font-weight: 800 900; font-display: swap; }

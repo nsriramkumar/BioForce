@@ -1,0 +1,84 @@
+// Renderer, sky, haze and lights matching the place's Lighting and the City look from BiomeAmbience:
+//  Lighting: ClockTime 14.5, GeographicLatitude 0, Brightness 3, Ambient 70,70,70, OutdoorAmbient 122,124,130,
+//            GlobalShadows on, ShadowSoftness 0.2.
+//  Atmosphere (City values set by BiomeAmbience): Density 0.28, Offset 0.25, Color 205,218,236,
+//            Decay 110,128,165, Glare 0.15, Haze 0.25.
+//  SunRays Intensity 0.12. The colour grade and bloom are in look.js.
+import * as THREE from 'three';
+
+// The City sky is a custom Roblox skybox (not ours to copy). Its colours, sampled from an in-game screenshot
+// (BioForce_Guide_Screenshots/Course_Guide_City_Easy.png): deep blue overhead, light blue at the horizon.
+const srgb = (r, g, b) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+const SKY_TOP = srgb(38, 135, 245), SKY_MID = srgb(62, 168, 252), SKY_HORIZON = srgb(150, 205, 248);
+// haze: the Atmosphere colour (205,218,236) seen against that sky
+export const HAZE = srgb(165, 204, 242);
+
+function skyDome(sunDir) {
+  const material = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: SKY_TOP }, mid: { value: SKY_MID }, horizon: { value: SKY_HORIZON }, sun: { value: sunDir } },
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position = p.xyww; }',
+    fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 sun; varying vec3 vDir;
+      void main(){
+        float h = max(vDir.y, 0.);
+        vec3 c = mix(horizon, mid, smoothstep(0., 0.25, h));
+        c = mix(c, top, smoothstep(0.25, 0.9, h));
+        if (vDir.y < 0.) c = horizon;
+        float s = max(dot(normalize(vDir), sun), 0.);
+        c += vec3(1., .95, .85) * (pow(s, 1200.) * 6. + pow(s, 60.) * 0.25);   // sun disc and soft glare
+        gl_FragColor = vec4(c, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -1;
+  mesh.onBeforeRender = (r, s, camera) => { mesh.position.copy(camera.position); mesh.scale.setScalar(camera.far * 0.9); mesh.updateMatrixWorld(); };
+  return mesh;
+}
+
+export function createRenderer() {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+  return renderer;
+}
+
+export function createEnvironment(scene) {
+  // 14.5 h at latitude 0: sun 2.5 h past noon, 52.5 degrees above the horizon, toward the west
+  const elev = THREE.MathUtils.degToRad(90 - 2.5 * 15);
+  const sunDir = new THREE.Vector3(-Math.cos(elev), Math.sin(elev), 0.15).normalize();
+  const sky = skyDome(sunDir);
+  scene.add(sky);
+  // Atmosphere haze: exponential, so near streets stay crisp and the far skyline fades to the haze colour
+  const fog = new THREE.FogExp2(HAZE.clone(), 0.00024);
+  scene.fog = fog;
+  scene.add(new THREE.HemisphereLight(0xc9d8ef, 0x7c7e84, 1.15));  // OutdoorAmbient 122,124,130 from the sky
+  scene.add(new THREE.AmbientLight(0x464646, 0.6));                 // Ambient 70,70,70
+  const sun = new THREE.DirectionalLight(0xfff3e0, 2.7);            // Brightness 3
+  sun.castShadow = true;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.04;
+  sun.shadow.radius = 2;                                            // ShadowSoftness 0.2
+  scene.add(sun, sun.target);
+  const env = {
+    sun, sunDir, sky, fog,
+    // keep the shadow box centred on what the player sees
+    follow(center, size = 450, res = 4096) {
+      if (sun.shadow.mapSize.x !== res) { sun.shadow.mapSize.set(res, res); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+      const c = sun.shadow.camera;
+      if (c.right !== size) { c.left = -size; c.right = size; c.top = size; c.bottom = -size; c.near = 10; c.far = 2000; c.updateProjectionMatrix(); }
+      sun.target.position.copy(center);
+      sun.position.copy(center).addScaledVector(sunDir, 800);
+    },
+    // low detail: thicker haze so the shorter view distance fades out instead of cutting off
+    setViewDistance(k) { fog.density = 0.00024 / Math.max(0.3, k) ** 1.4; },
+  };
+  return env;
+}

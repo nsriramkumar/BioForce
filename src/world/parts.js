@@ -1,0 +1,110 @@
+// Builds Roblox-style parts from data/city_parts.bin (17 floats a part).
+// Shapes follow Roblox: Block = box, Wedge = ramp rising toward +Z... (see wedgeGeometry),
+// Cylinder = axis along X, Ball = sphere. Sizes are in studs.
+import * as THREE from 'three';
+import { addSurface } from './surfaces.js';
+
+const F = { shape: 0, px: 1, qx: 4, sx: 8, r: 11, mat: 14, tr: 15, group: 16 };
+
+// Roblox WedgePart: flat bottom, tall face at +Z (back), slope running down to the front edge at -Z.
+function wedgeGeometry() {
+  const v = [
+    -0.5, -0.5, -0.5, 0.5, -0.5, -0.5, 0.5, -0.5, 0.5, -0.5, -0.5, 0.5, // bottom
+    -0.5, 0.5, 0.5, 0.5, 0.5, 0.5, // top edge at back
+  ];
+  // counter-clockwise seen from outside, so every face points outward (three.js front faces)
+  const faces = [
+    [0, 1, 2], [0, 2, 3],           // bottom (faces down)
+    [3, 5, 4], [3, 2, 5],           // back (+Z)
+    [0, 5, 1], [0, 4, 5],           // slope (faces up and toward -Z)
+    [0, 3, 4],                      // left side (-X)
+    [1, 5, 2],                      // right side (+X)
+  ];
+  const pos = [];
+  for (const f of faces) for (const i of f) pos.push(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+export const shapeGeometry = [
+  new THREE.BoxGeometry(1, 1, 1),
+  wedgeGeometry(),
+  new THREE.CylinderGeometry(0.5, 0.5, 1, 24).rotateZ(Math.PI / 2),
+  new THREE.SphereGeometry(0.5, 24, 16),
+];
+
+// Roblox material looks (colour comes from the part). Texture sets arrive in Phase 6.
+const LOOK = {
+  smoothplastic: { roughness: 0.45 }, plastic: { roughness: 0.6 }, neon: { neon: true },
+  glass: { roughness: 0.05, metalness: 0.1, glass: true }, metal: { roughness: 0.35, metalness: 0.7 },
+  diamondplate: { roughness: 0.35, metalness: 0.75 }, foil: { roughness: 0.2, metalness: 0.9 },
+  concrete: { roughness: 0.95 }, pavement: { roughness: 0.95 }, asphalt: { roughness: 1 }, slate: { roughness: 0.9 },
+  brick: { roughness: 0.95 }, wood: { roughness: 0.8 }, woodplanks: { roughness: 0.8 }, grass: { roughness: 1 },
+  leafygrass: { roughness: 1 }, ground: { roughness: 1 }, mud: { roughness: 1 }, sand: { roughness: 1 },
+  snow: { roughness: 0.9 }, glacier: { roughness: 0.2, metalness: 0.05 }, ice: { roughness: 0.1 },
+  fabric: { roughness: 1 }, marble: { roughness: 0.3 }, granite: { roughness: 0.6 }, cobblestone: { roughness: 1 },
+};
+
+const cache = new Map();
+export function materialFor(name, color, transparency = 0, vertexColors = false) {
+  const look = LOOK[name] || { roughness: 0.6 };
+  const key = `${name}|${color ? color.join(',') : 'inst'}|${transparency.toFixed(2)}|${vertexColors}`;
+  if (cache.has(key)) return cache.get(key);
+  const opacity = look.glass ? Math.min(1 - transparency, 0.55) : 1 - transparency;
+  const m = new THREE.MeshStandardMaterial({
+    color: color ? new THREE.Color().setRGB(color[0], color[1], color[2], THREE.SRGBColorSpace) : 0xffffff,
+    roughness: look.roughness ?? 0.6, metalness: look.metalness ?? 0,
+    transparent: opacity < 1, opacity, depthWrite: opacity >= 0.99, vertexColors,
+  });
+  if (look.neon) { m.emissive = m.color.clone(); m.emissiveIntensity = 1.6; m.roughness = 1; }
+  addSurface(m, name);   // Roblox material pattern (concrete, brick, grass ...), see surfaces.js
+  cache.set(key, m);
+  return m;
+}
+
+// One InstancedMesh per (group, shape, material, transparency band). Colour goes in instanceColor.
+export function buildParts(meta, data) {
+  const stride = meta.stride, n = meta.count;
+  const buckets = new Map();
+  for (let i = 0; i < n; i++) {
+    const o = i * stride;
+    const tr = data[o + F.tr];
+    const band = tr >= 1 ? 1 : tr > 0.02 ? Math.round(tr * 10) / 10 : 0;
+    const key = `${data[o + F.group]}|${data[o + F.shape]}|${data[o + F.mat]}|${band}`;
+    let b = buckets.get(key);
+    if (!b) buckets.set(key, b = { group: data[o + F.group], shape: data[o + F.shape], mat: data[o + F.mat], band, items: [] });
+    b.items.push(i);
+  }
+  const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  const c = new THREE.Color();
+  const meshes = [];
+  for (const b of buckets.values()) {
+    const matName = meta.materials[b.mat];
+    const material = materialFor(matName, null, b.band >= 1 ? 0.5 : b.band);
+    const mesh = new THREE.InstancedMesh(shapeGeometry[b.shape], material, b.items.length);
+    b.items.forEach((i, k) => {
+      const o = i * stride;
+      p.set(data[o + 1], data[o + 2], data[o + 3]);
+      q.set(data[o + 4], data[o + 5], data[o + 6], data[o + 7]);
+      s.set(data[o + 8], data[o + 9], data[o + 10]);
+      mesh.setMatrixAt(k, m4.compose(p, q, s));
+      c.setRGB(data[o + 11], data[o + 12], data[o + 13], THREE.SRGBColorSpace);
+      mesh.setColorAt(k, c);
+    });
+    if (material.emissive && mesh.instanceColor) material.emissive.set(0x000000); // neon colour comes from instanceColor below
+    if (matName === 'neon') {
+      mesh.material = material.clone();
+      mesh.material.onBeforeCompile = sh => {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\n totalEmissiveRadiance = vColor.rgb * 1.6;');
+      };
+    }
+    mesh.castShadow = mesh.receiveShadow = b.band < 0.5;
+    mesh.computeBoundingSphere();
+    mesh.userData = { group: b.group, invisible: b.band >= 1, indices: b.items };
+    meshes.push(mesh);
+  }
+  return { meshes };
+}

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="BioForce – A New Hope: a biodiversity obby by FLL Team 26096 Darth Rappers. Play the Modern City biome in your browser.">
+<title>BioForce – A New Hope</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a22; font-family: system-ui, sans-serif;
+               -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; touch-action: none; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; z-index: 300;
+             background: radial-gradient(circle at 50% 40%, #1f5a45, #071a14); color: #fff; transition: opacity .5s;
+             font-family: 'Fredoka One', 'Fredoka', system-ui, sans-serif; }
+  #loading .logo { font-size: clamp(48px, 12vw, 110px); color: #8ce878; -webkit-text-stroke: 5px #142028; paint-order: stroke fill; }
+  #loading .track { width: min(70vw, 420px); height: 18px; border-radius: 9px; background: #12322a; border: 3px solid #ffd56c; overflow: hidden; }
+  #loadbar { width: 0; height: 100%; background: linear-gradient(90deg, #ffe25a, #5adc78); transition: width .3s; }
+  #loading .tip { font-size: 18px; color: #cdf0be; }
+  #nogl { display: none; position: fixed; inset: 0; z-index: 400; background: #071a14; color: #fff; align-items: center; justify-content: center;
+          text-align: center; padding: 24px; font: 20px/1.4 system-ui, sans-serif; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="loading"><div class="logo">BIOFORCE</div><div class="track"><div id="loadbar"></div></div><div class="tip">🍃 Loading Modern City…</div></div>
+<div id="nogl">BioForce needs WebGL 2. Please open this page in a recent Chrome, Edge, Safari or Firefox.</div>
+<script>
+  if (!document.createElement('canvas').getContext('webgl2')) { document.getElementById('nogl').style.display = 'flex'; }
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
