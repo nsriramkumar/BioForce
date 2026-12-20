@@ -104,7 +104,13 @@ export function addSurface(material, name) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 bw = pow(abs(normalize(vDetailNormal)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z + 1e-5);
         vec3 dp = vDetailPos * detailScale;
-        float dd = texture2D(detailMap, dp.zy).r * bw.x + texture2D(detailMap, dp.xz).r * bw.y + texture2D(detailMap, dp.xy).r * bw.z;
+        // flat faces (most of the city) give two of the three sides no weight: skip those lookups.
+        // The gradients are taken first so the texture detail level is exactly what a plain lookup picks.
+        vec3 dpx = dFdx(dp), dpy = dFdy(dp);
+        float dd = 0.0;
+        if (bw.x > 0.001) dd += textureGrad(detailMap, dp.zy, dpx.zy, dpy.zy).r * bw.x;
+        if (bw.y > 0.001) dd += textureGrad(detailMap, dp.xz, dpx.xz, dpy.xz).r * bw.y;
+        if (bw.z > 0.001) dd += textureGrad(detailMap, dp.xy, dpx.xy, dpy.xy).r * bw.z;
         diffuseColor.rgb *= mix(1.0, dd * 2.0, detailStrength);`);
   };
   material.customProgramCacheKey = () => 'surface-' + name;

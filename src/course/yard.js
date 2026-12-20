@@ -120,7 +120,7 @@ class Yard {
         m.opacity = 1 - t; m.transparent = t > 0; m.depthWrite = t === 0;
         d.mesh.material = m;
       }
-      if (d.kind === 'bulb') { d.mesh.material.color.setRGB(120 / 255, 120 / 255, 120 / 255, THREE.SRGBColorSpace); if (d.lightObj) d.lightObj.visible = false; }
+      if (d.kind === 'bulb') { d.mesh.material.color.setRGB(120 / 255, 120 / 255, 120 / 255, THREE.SRGBColorSpace); if (d.lightObj) { d.lightObj.visible = false; d.lightObj.userData.lampOn = false; } }
     }
     const tick = this.billboards.add({ pos: st.target, offset: [0, 4, 0], px: [46, 46], el: el('✅', 'display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1') });
     this.ticks.push(tick);
@@ -132,7 +132,7 @@ class Yard {
     for (const d of this.dynamic) {
       d.mesh.visible = d.part[15] < 1;
       if (d.kind === 'after') d.mesh.material = d.material0;   // the saved look (transparency 1)
-      if (d.kind === 'bulb') { d.mesh.material.color.copy(d.color); if (d.lightObj) d.lightObj.visible = true; }
+      if (d.kind === 'bulb') { d.mesh.material.color.copy(d.color); if (d.lightObj) { d.lightObj.visible = true; d.lightObj.userData.lampOn = true; } }
     }
     for (const t of this.ticks) this.billboards.remove(t);
     this.ticks = [];

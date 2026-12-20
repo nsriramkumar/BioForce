@@ -39,7 +39,9 @@ function skyDome(sunDir) {
 }
 
 export function createRenderer() {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // The 3D scene is drawn into Look's own 4x-multisampled target (look.js), which smooths the edges;
+  // the page canvas only receives the finished full-screen picture, so it needs no multisampling or depth.
+  const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -67,6 +69,7 @@ export function createEnvironment(scene) {
   sun.shadow.normalBias = 0.04;
   sun.shadow.radius = 2;                                            // ShadowSoftness 0.2
   scene.add(sun, sun.target);
+  const snap = new THREE.Vector3();
   const env = {
     sun, sunDir, sky, fog,
     // keep the shadow box centred on what the player sees
@@ -74,8 +77,13 @@ export function createEnvironment(scene) {
       if (sun.shadow.mapSize.x !== res) { sun.shadow.mapSize.set(res, res); sun.shadow.map?.dispose(); sun.shadow.map = null; }
       const c = sun.shadow.camera;
       if (c.right !== size) { c.left = -size; c.right = size; c.top = size; c.bottom = -size; c.near = 10; c.far = 2000; c.updateProjectionMatrix(); }
-      sun.target.position.copy(center);
-      sun.position.copy(center).addScaledVector(sunDir, 800);
+      // the box moves in 24-stud steps, so the cached city shadows (shadowCache.js) stay valid
+      // between steps; the player always stays well inside the box
+      const step = 24;
+      snap.set(Math.round(center.x / step) * step, Math.round(center.y / step) * step, Math.round(center.z / step) * step);
+      if (snap.equals(sun.target.position)) return;
+      sun.target.position.copy(snap);
+      sun.position.copy(snap).addScaledVector(sunDir, 800);
     },
     // low detail: thicker haze so the shorter view distance fades out instead of cutting off
     setViewDistance(k) { fog.density = 0.00024 / Math.max(0.3, k) ** 1.4; },

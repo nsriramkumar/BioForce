@@ -109,13 +109,20 @@ export class Splash {
     this.showFact();
     document.body.appendChild(gui);
     this.layout();
-    addEventListener('resize', this.onResize = () => this.layout());
+    addEventListener('resize', this.onResize = () => { this.layout(); this.fitHint(); });
+  }
+
+  // like TextScaled in Roblox: shrink the fact until it fits its 76 px box (long facts on narrow phones)
+  fitHint() {
+    const h = this.hint; h.style.fontSize = '16px';
+    for (let px = 15; px >= 10 && h.scrollHeight > h.clientHeight + 1; px--) h.style.fontSize = px + 'px';
   }
 
   showFact() {
     const s = this.facts[this.factIndex];
-    if (!s) { this.hint.textContent = 'All 4 biomes are open • Pick one and start exploring!'; return; }
+    if (!s) { this.hint.textContent = 'All 4 biomes are open • Pick one and start exploring!'; this.fitHint(); return; }
     this.hint.textContent = `💡 Did you know? ${s.icon || ''} ${s.name || ''}: ${s.fact}${s.help ? '  🌱 You can help: ' + s.help : ''}`;
+    this.fitHint();
     this.factIndex = (this.factIndex + 1) % this.facts.length;
   }
 
@@ -378,7 +385,7 @@ export class Tutorial {
   constructor() {
     this.isOpen = false;
     const wrap = this.wrap = el('div', 'position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;pointer-events:none');
-    const card = this.card = el('div', `position:relative;width:600px;height:470px;background:rgb(255,252,240);border:5px solid ${INK};border-radius:26px;box-sizing:border-box;
+    const card = this.card = el('div', `position:relative;flex:none;width:600px;height:470px;background:rgb(255,252,240);border:5px solid ${INK};border-radius:26px;box-sizing:border-box;
       pointer-events:auto;transition:transform .45s cubic-bezier(.34,1.56,.64,1);font-family:${FONT}`);
     stopKeys(card);
     card.innerHTML = `

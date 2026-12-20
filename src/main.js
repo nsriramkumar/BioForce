@@ -4,6 +4,8 @@
 // The left dock, shop, power-ups, daily rewards, settings, ratings and leaderboard follow BioForce's Roblox scripts.
 import * as THREE from 'three';
 import { loadCity } from './world/city.js';
+import { updateLod } from './world/parts.js';
+import { ShadowCache } from './world/shadowCache.js';
 import { buildCollider } from './world/collision.js';
 import { createRenderer, createEnvironment } from './world/environment.js';
 import { loadCourses } from './course/course.js';
@@ -50,6 +52,29 @@ const contentP = fetch('./data/content.json').then(r => r.json());
 const ecoP = fetch('./data/eco_runtime.json').then(r => r.json());
 const city = await step(loadCity(scene, './'), 4);
 const [vehicles, signs] = await step(Promise.all([loadVehicles(scene, './'), loadSigns(scene, billboards, './', { lowDetail: Quality.guess() === 'low' })]), 2);
+// city and parked vehicles never move: their sun shadows are drawn once and reused (see shadowCache.js)
+const shadowStatics = [scene.getObjectByName('CityDrawn'), vehicles.group].filter(Boolean);
+const shadowCache = new ShadowCache(renderer, scene, env.sun, shadowStatics);
+window.__shadowCache = shadowCache;
+const staticInstanced = []; for (const g of shadowStatics) g.traverse(o => { if (o.isInstancedMesh) staticInstanced.push(o); });
+let staticVersion = -1;
+// Small point lights (eco-yard lamps, 14-stud reach) are switched off while their whole lit sphere is
+// outside the view: nothing on screen changes, and every other pixel skips their lighting maths.
+const lampFrustum = new THREE.Frustum(), lampMatrix = new THREE.Matrix4(), lampSphere = new THREE.Sphere();
+let lamps = [], lampScan = 0, lampsWarm = false;
+function cullLamps() {
+  if (lampScan-- <= 0) { lampScan = 120; lamps = []; scene.traverse(o => { if (o.isPointLight && o.distance > 0) lamps.push(o); }); }
+  if (!lamps.length) return;
+  if (!lampsWarm) {   // build the "lamps off" shaders once now, so switching later never stutters
+    lampsWarm = true; lamps.forEach(l => { l.visible = false; }); renderer.compile(scene, camera); lamps.forEach(l => { l.visible = true; });
+  }
+  camera.updateMatrixWorld();
+  lampFrustum.setFromProjectionMatrix(lampMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  for (const l of lamps) {
+    l.getWorldPosition(lampSphere.center); lampSphere.radius = l.distance;
+    l.visible = l.userData.lampOn !== false && lampFrustum.intersectsSphere(lampSphere);   // lampOn: the yard's own on/off
+  }
+}
 const smoke = new Smoke(scene);
 const courses = await step(loadCourses(scene, city, billboards, './'), 2);
 const yards = await step(loadYards(scene, city, billboards, './'));
@@ -262,6 +287,11 @@ renderer.setAnimationLoop(t => {
   }
   powerUps.update(mode !== 'course' || menu.hiddenGui);
   smoke.update(dt, camera.position);
+  updateLod(camera.position);
+  cullLamps();
+  // a city part was hidden or shown (a course start, a collected eco prop ...): redraw the cached shadows
+  let ver = 0; for (const m of staticInstanced) ver += m.instanceMatrix.version + (m.visible ? 0 : 1e6);
+  if (ver !== staticVersion) { staticVersion = ver; shadowCache.invalidate(); }
   look.render(scene, camera);
   billboards.hidden = mode === 'hub';   // the hub cards cover the city: no course signs peeking through
   billboards.update();

@@ -35,6 +35,22 @@ export const shapeGeometry = [
   new THREE.SphereGeometry(0.5, 24, 16),
 ];
 
+// Level of detail for Ball parts (mostly tree tops): blocks of balls further than LOD_NEAR studs
+// from the camera draw a lighter sphere. At that distance a ball is a few pixels wide, so it looks
+// the same, and the city draws far fewer triangles.
+const ballFar = new THREE.SphereGeometry(0.5, 16, 10);
+const LOD_NEAR = 120;
+const lodMeshes = [];
+const lodCentre = new THREE.Vector3();
+export function updateLod(camPos) {
+  for (const m of lodMeshes) {
+    lodCentre.copy(m.boundingSphere.center).applyMatrix4(m.matrixWorld);
+    const far = camPos.distanceTo(lodCentre) - m.boundingSphere.radius > LOD_NEAR;
+    const g = far ? ballFar : shapeGeometry[3];
+    if (m.geometry !== g) m.geometry = g;
+  }
+}
+
 // Roblox material looks (colour comes from the part). Texture sets arrive in Phase 6.
 const LOOK = {
   smoothplastic: { roughness: 0.45 }, plastic: { roughness: 0.6 }, neon: { neon: true },
@@ -64,19 +80,41 @@ export function materialFor(name, color, transparency = 0, vertexColors = false)
   return m;
 }
 
+// Heavy buckets (lots of triangles spread over the whole city) are split into city blocks, so the
+// renderer can skip blocks that are off screen or outside the shadow area. Same shapes, same detail.
+export const CELL = 128, CELL_Y = 150;
+export const cellKey = (x, y, z) => `${Math.floor(x / CELL)},${Math.floor(y / CELL_Y)},${Math.floor(z / CELL)}`;
+const triCount = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+function splitByCell(buckets, data, stride) {
+  for (const [key, b] of [...buckets]) {
+    // boxes and wedges are only 8-12 triangles: splitting them would just add draw calls
+    if (b.shape < 2 || b.items.length < 40 || b.items.length * triCount(shapeGeometry[b.shape]) < 20000) continue;
+    buckets.delete(key);
+    for (const i of b.items) {
+      const o = i * stride, k = key + '|' + cellKey(data[o + 1], data[o + 2], data[o + 3]);
+      let c = buckets.get(k);
+      if (!c) buckets.set(k, c = { ...b, items: [] });
+      c.items.push(i);
+    }
+  }
+}
+
 // One InstancedMesh per (group, shape, material, transparency band). Colour goes in instanceColor.
-export function buildParts(meta, data) {
+// opts.oneGroup: bucket parts from every folder together (fewer draw calls); mesh.userData.group is then -1
+export function buildParts(meta, data, opts = {}) {
   const stride = meta.stride, n = meta.count;
   const buckets = new Map();
   for (let i = 0; i < n; i++) {
     const o = i * stride;
     const tr = data[o + F.tr];
     const band = tr >= 1 ? 1 : tr > 0.02 ? Math.round(tr * 10) / 10 : 0;
-    const key = `${data[o + F.group]}|${data[o + F.shape]}|${data[o + F.mat]}|${band}`;
+    const gr = opts.oneGroup ? -1 : data[o + F.group];
+    const key = `${gr}|${data[o + F.shape]}|${data[o + F.mat]}|${band}`;
     let b = buckets.get(key);
-    if (!b) buckets.set(key, b = { group: data[o + F.group], shape: data[o + F.shape], mat: data[o + F.mat], band, items: [] });
+    if (!b) buckets.set(key, b = { group: gr, shape: data[o + F.shape], mat: data[o + F.mat], band, items: [] });
     b.items.push(i);
   }
+  splitByCell(buckets, data, stride);
   const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   const c = new THREE.Color();
   const meshes = [];
@@ -103,6 +141,7 @@ export function buildParts(meta, data) {
     }
     mesh.castShadow = mesh.receiveShadow = b.band < 0.5;
     mesh.computeBoundingSphere();
+    if (b.shape === 3) lodMeshes.push(mesh);
     mesh.userData = { group: b.group, invisible: b.band >= 1, indices: b.items };
     meshes.push(mesh);
   }

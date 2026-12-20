@@ -7,9 +7,10 @@
 //   - Neon pieces (head and tail lights): glowing
 //   - the airliner (one mesh): a small built airliner filling the mesh's box
 //   - everything else: a rounded box
-// All pieces are merged into three meshes (solid, glass, glowing), so 52 vehicles cost 3 draw calls.
+// Pieces are merged into three meshes (solid, glass, glowing) per city block, so off-screen blocks are skipped.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cellKey } from './parts.js';
 
 const ROUND = /tire|tyre|wheel|hub|nuts/i;
 
@@ -82,12 +83,15 @@ function cfMatrix(c, scale = 1) {
 
 export async function loadVehicles(scene, base = './') {
   const data = await (await fetch(base + 'data/vehicles.json')).json();
-  const solid = [], glass = [], glow = [];
+  // pieces are merged per city block (cells, see parts.js) so blocks off screen are skipped
+  const cells = new Map();
+  const cellOf = c => { const k = cellKey(c[0], c[1], c[2]); if (!cells.has(k)) cells.set(k, { solid: [], glass: [], glow: [] }); return cells.get(k); };
   const shapeCache = new Map();
   for (const inst of data.instances) {
     const t = data.templates[inst.k];
     const k = t.scale * inst.sc;          // template sizes are stored divided by the template's own scale
     const world = cfMatrix(inst.cf);
+    const { solid, glass, glow } = cellOf(inst.cf);
     t.parts.forEach((p, i) => {
       if (p.t >= 0.99) return;
       const sx = p.s[0] * k, sy = p.s[1] * k, sz = p.s[2] * k;
@@ -112,14 +116,15 @@ export async function loadVehicles(scene, base = './') {
     mesh.castShadow = mesh.receiveShadow = shadows;
     group.add(mesh);
   };
-  add(solid, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.15 }), true);
-  add(glass, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.45, depthWrite: false }), false);
+  const solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.15 });
+  const glassMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.45, depthWrite: false });
   const glowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   glowMat.onBeforeCompile = sh => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
       '#include <emissivemap_fragment>\n totalEmissiveRadiance = vColor.rgb * 1.6;');
   };
-  add(glow, glowMat, false);
+  for (const c of cells.values()) { add(c.solid, solidMat, true); add(c.glass, glassMat, false); add(c.glow, glowMat, false); }
+  group.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });   // parked: never moves
   scene.add(group);
   return { group, count: data.instances.length };
 }

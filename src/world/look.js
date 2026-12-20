@@ -2,7 +2,7 @@
 // (Brightness 0.02, Contrast 0.14, Saturation 0.22, Tint 238,246,255) and Bloom on top of the
 // place's own Lighting (Bloom Intensity 0.6 / Threshold 2, plus the City's 0.15 at Threshold 0.9).
 // A tiny post-processing chain, written here so no extra library is needed:
-//   scene -> HDR target (4x MSAA) -> bright pass + blur at 1/2 and 1/4 size -> combine,
+//   scene -> HDR target (4x MSAA, the only anti-aliasing: the page canvas has none) -> bright pass + blur at 1/2 and 1/4 size -> combine,
 //   ACES tone mapping, sRGB, then the colour correction (in sRGB, like Roblox).
 import * as THREE from 'three';
 
@@ -24,6 +24,8 @@ export class Look {
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const hdr = { type: THREE.HalfFloatType, depthBuffer: true };
     this.sceneTarget = new THREE.WebGLRenderTarget(4, 4, { ...hdr, samples: 4 });
+    this.sceneTarget.resolveDepthBuffer = false;     // only the colour is read afterwards
+    this.sceneTarget.resolveStencilBuffer = false;
     this.half = [new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })];
     this.quarter = [new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })];
     this.bright = pass(`uniform sampler2D tex; uniform float threshold; varying vec2 vUv;
@@ -52,6 +54,12 @@ export class Look {
       brightness: { value: brightness }, contrast: { value: contrast }, saturation: { value: saturation },
       tint: { value: new THREE.Vector3(tint[0] / 255, tint[1] / 255, tint[2] / 255) },
     }, { toneMapped: true });
+    // look off (low detail): just tone mapping and sRGB, the same as drawing the scene straight to the screen
+    this.plain = pass(`uniform sampler2D tex; varying vec2 vUv;
+      void main(){ gl_FragColor = vec4(texture2D(tex, vUv).rgb, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`, { tex: { value: null } }, { toneMapped: true });
     this.setSize();
   }
 
@@ -74,9 +82,12 @@ export class Look {
 
   render(scene, camera) {
     const r = this.renderer;
-    if (!this.enabled) { r.setRenderTarget(null); r.render(scene, camera); return; }
     r.setRenderTarget(this.sceneTarget);
     r.render(scene, camera);
+    if (!this.enabled) {
+      this.plain.material.uniforms.tex.value = this.sceneTarget.texture;
+      r.setRenderTarget(null); r.render(this.plain.scene, this.camera); return;
+    }
     // bright parts -> half size, blur; again at quarter size for a wider soft glow
     this.bright.material.uniforms.tex.value = this.sceneTarget.texture;
     r.setRenderTarget(this.half[0]); r.render(this.bright.scene, this.camera);

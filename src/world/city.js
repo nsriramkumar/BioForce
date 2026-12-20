@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildParts, materialFor } from './parts.js';
+import { buildParts, materialFor, cellKey } from './parts.js';
 
 const converted = new WeakSet();
 
@@ -13,8 +13,12 @@ export async function loadCity(scene, base = './') {
   const groups = new Map();
   for (const g of meta.groups) { const o = new THREE.Group(); o.name = g; scene.add(o); groups.set(g, o); }
   const hidden = [];
-  for (const m of buildParts(meta, data).meshes) {
-    groups.get(meta.groups[m.userData.group]).add(m);
+  // the drawn city goes in one group: parts from every folder share meshes, so far fewer draw calls
+  const drawn = new THREE.Group(); drawn.name = 'CityDrawn'; scene.add(drawn);
+  groups.set('CityDrawn', drawn);   // course.js and yard.js find parts by index through city.groups
+  for (const m of buildParts(meta, data, { oneGroup: true }).meshes) {
+    m.matrixAutoUpdate = false;   // the city sits still: skip its per-frame matrix update
+    drawn.add(m);
     if (m.userData.invisible) { m.visible = false; hidden.push(m); }
   }
   const gltf = await new GLTFLoader().loadAsync(base + 'assets/city_meshes.glb');
@@ -33,9 +37,9 @@ export async function loadCity(scene, base = './') {
   });
   const unionNodes = [...gltf.scene.children];
   // Drawing: the 1,009 union nodes are merged into one mesh per (group, material, transparency), so they
-  // cost a few dozen draw calls instead of about 1,240. The original nodes stay out of the scene for
+  // cost a few hundred draw calls instead of about 1,240, split by city block so off-screen blocks are skipped. The original nodes stay out of the scene for
   // collision (collision.js reads them); invisible ones stay as they are for the viewer's switch.
-  const buckets = new Map(), v = new THREE.Color();
+  const buckets = new Map(), v = new THREE.Color(), v3 = new THREE.Vector3();
   for (const node of unionNodes) {
     node.updateWorldMatrix(true, true);
     const e = node.userData, gi = e.group;
@@ -58,7 +62,9 @@ export async function loadCity(scene, base = './') {
       for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
       g.applyMatrix4(o.matrixWorld);
       const band = e.transparency > 0.02 ? Math.round(e.transparency * 10) / 10 : 0;
-      const key = `${gi}|${e.material}|${band}`;
+      // one mesh per city block too (see parts.js), so off-screen blocks are skipped
+      g.computeBoundingBox(); g.boundingBox.getCenter(v3);
+      const key = `${e.material}|${band}|${cellKey(v3.x, v3.y, v3.z)}`;
       if (!buckets.has(key)) buckets.set(key, { gi, material: e.material, band, list: [] });
       buckets.get(key).list.push(g);
     });
@@ -76,7 +82,8 @@ export async function loadCity(scene, base = './') {
     const mesh = new THREE.Mesh(mergeGeometries(b.list), material);
     mesh.castShadow = mesh.receiveShadow = b.band < 0.5;
     mesh.name = 'Unions';
-    groups.get(meta.groups[b.gi]).add(mesh);
+    mesh.matrixAutoUpdate = false;
+    drawn.add(mesh);
   }
   return { meta, data, solid, groups, hidden, unionNodes };
 }
