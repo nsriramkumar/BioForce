@@ -21,10 +21,22 @@ const BIOMES = [
   { key: 'Grasslands', icon: '🌾', name: 'GRASSLANDS', color: [230, 180, 60], motto: 'Meadows & wildfires' },
 ];
 
-// the "COMING SOON" ribbon on the biomes that are not on the web yet (pos: extra placement CSS)
-function comingSoon(pos) {
-  return el('div', `position:absolute;${pos};border-radius:12px;background:rgb(255,170,40);border:2.5px solid ${INK};box-sizing:border-box;
-    color:#fff;white-space:nowrap;${stroke(2, INK)};box-shadow:0 3px 8px rgba(0,0,0,.35)`, '🚧 COMING SOON');
+// "COMING SOON" construction tape for the biomes that are not on the web yet: two yellow-and-black
+// striped tapes crossing the card, the front one with the words on a yellow strip.
+function comingSoon(fontPx, back = '30%', front = '55%') {
+  const wrap = el('div', 'position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;background:rgba(30,30,30,.35)');
+  const tape = (angle, top, words) => {
+    const t = el('div', `position:absolute;left:-30%;width:160%;top:${top};height:${Math.round(fontPx * 1.9)}px;transform:translateY(-50%) rotate(${angle}deg);
+      background:repeating-linear-gradient(45deg,rgb(255,204,0) 0 14px,rgb(25,25,25) 14px 28px);
+      border-top:2px solid rgb(25,25,25);border-bottom:2px solid rgb(25,25,25);box-shadow:0 3px 8px rgba(0,0,0,.45);
+      display:flex;align-items:center;justify-content:center`);
+    if (words) t.appendChild(el('div', `background:rgb(255,204,0);color:rgb(25,25,25);padding:0 10px;font-size:${fontPx}px;
+      line-height:${Math.round(fontPx * 1.35)}px;letter-spacing:1px;white-space:nowrap;border:2px solid rgb(25,25,25);border-radius:4px`, '🚧 COMING SOON 🚧'));
+    wrap.appendChild(t);
+  };
+  tape(14, back, false);
+  tape(-10, front, true);
+  return wrap;
 }
 
 // ---------------------------------------------------------------- Splash
@@ -82,7 +94,7 @@ export class Splash {
       c.appendChild(el('div', `position:absolute;left:6px;right:6px;top:84px;height:18px;text-align:center;font:700 14px/18px ${GOTHAM};${stroke(2)};white-space:nowrap`, b.motto));
       if (b.key === 'ModernCity') c.appendChild(el('div', `position:absolute;right:-12px;top:-14px;width:60px;height:24px;border-radius:12px;background:rgb(40,180,90);
         border:2.5px solid ${INK};box-sizing:border-box;font-size:14px;line-height:19px;text-align:center`, '✅ PLAY'));
-      else c.appendChild(comingSoon(`left:50%;bottom:-12px;transform:translateX(-50%);font-size:13px;padding:2px 10px`));
+      else { c.style.overflow = 'hidden'; c.appendChild(comingSoon(11, '10%', '23%')); }
       this.cards.appendChild(c);
       return { c, ic };
     });
@@ -266,8 +278,7 @@ export class Hub {
       p.appendChild(el('div', `position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:26px;color:#fff;${stroke(3)}`, `${b.icon} ${b.name}`));
       if (city) p.onclick = e => { e.currentTarget.blur(); this.enterCity(); };
       else {   // not built on the web yet: greyed picture with a COMING SOON ribbon
-        p.style.filter = 'grayscale(.55) brightness(.8)';
-        p.appendChild(comingSoon(`left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);font-size:22px;padding:6px 16px`));
+        p.appendChild(comingSoon(17));
         p.title = 'Coming soon';
       }
       this.portals.appendChild(p);
