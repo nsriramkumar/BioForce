@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { loadCity } from './world/city.js';
 import { updateLod } from './world/parts.js';
 import { ShadowCache } from './world/shadowCache.js';
+import { FramePacer } from './world/pacer.js';
 import { buildCollider } from './world/collision.js';
 import { createRenderer, createEnvironment } from './world/environment.js';
 import { loadCourses } from './course/course.js';
@@ -242,7 +243,10 @@ const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.V
 renderer.info.autoReset = false;
 const clock0 = performance.now();
 let lastT = performance.now(), frames = 0, fpsT = lastT, fps = 0, busyWas = null;
+const pacer = new FramePacer(renderer, look);   // steady 30 fps on computers that can't hold 60 (pacer.js)
+window.__pacer = pacer;
 renderer.setAnimationLoop(t => {
+  if (!pacer.frame(t)) return;
   const dt = Math.max(0, Math.min(0.05, (t - lastT) / 1000)); lastT = t;
   const now = (t - clock0) / 1000;
   for (const c of Object.values(courses)) c.update(now, now, mode === 'course' ? controller.position : camera.position);
