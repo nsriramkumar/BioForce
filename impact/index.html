@@ -22,7 +22,7 @@ header .date{margin-top:14px;font-size:15px}
 a:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 section{padding:40px 0;border-bottom:1px solid var(--line)}
 h2{font-size:clamp(24px,4vw,32px);margin:0 0 10px}
-section p{max-width:62ch;margin:0 0 12px}
+section p{max-width:62ch;margin:0 0 12px} section p.soon{margin-top:18px}
 .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:24px;margin-top:22px}
 .num,.big2{font-size:46px;color:var(--leaf);display:block;margin:0}
 .track{position:relative;height:20px;border-radius:5px;background:var(--pale);overflow:hidden}
@@ -30,11 +30,13 @@ section p{max-width:62ch;margin:0 0 12px}
 .track i.done,.after .track i{background:var(--leaf)}
 .week{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px;align-items:center;margin-top:14px}
 .week em{grid-column:2;font-style:normal;font-size:15px;color:var(--soft)}
+.week.wide{grid-template-columns:minmax(100px,30%) minmax(0,1fr)}
+h3{font-size:18px;margin:26px 0 0}
 .ba{display:grid;gap:14px;margin:20px 0}
 .row{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:12px;align-items:center}
 .row b{font-size:24px} .row .track{height:32px}
 .steps{padding-left:22px;margin:16px 0;display:grid;gap:8px;max-width:62ch}
-.soon{background:#fff6dc;border-radius:10px;padding:14px 18px}
+.soon{margin-top:18px;background:#fff6dc;border-radius:10px;padding:14px 18px}
 .say{padding-left:22px;display:grid;gap:8px;max-width:62ch;margin:14px 0 0}
 footer{padding:32px 0 56px;color:var(--soft);font-size:15px} footer p{max-width:68ch;margin:0 0 10px}
 </style>
@@ -57,6 +59,17 @@ footer{padding:32px 0 56px;color:var(--soft);font-size:15px} footer p{max-width:
 <section id="learning"><h2>What players know before and after</h2>
 <ol class="steps"><li><b>Before:</b> 3 quick questions, before the player sees any lesson.</li><li><b>Play:</b> 5 stages, each with one short lesson.</li><li><b>After:</b> the quiz asks about the same lessons again.</li></ol>
 <p class="soon">We started measuring this in December 2026. The result will be shown here once at least 5 players have done both parts.</p></section>
+<section id="quiz"><h2>Quiz results in each biome</h2>
+<p>Every level ends with 5 questions about its lessons.</p>
+<div class="week wide"><span>Forest</span><div class="track"><i class="done" style="width:82%"></i></div><em>82% right (31 of 38 answers)</em></div>
+<div class="week wide"><span>City</span><div class="track"><i class="done" style="width:64%"></i></div><em>64% right (34 of 53 answers)</em></div>
+<div class="week wide"><span>Water</span><div class="track"><i class="done" style="width:84%"></i></div><em>84% right (59 of 70 answers)</em></div>
+<div class="week wide"><span>Grasslands</span><div class="track"></div><em>Too few players so far to show a result</em></div>
+</section>
+<section id="reflection"><h2>What players think about</h2>
+<p>After each quiz, players stop and think about a question with no wrong answer. Each of the 12 levels has its own. Two of them:</p>
+<ul class="say"><li>A new pest gets into a forest. What could happen next?</li><li>Which change would help wildlife most in your town?</li></ul>
+<p class="soon">The game started saving these answers on December 25, 2026. They will be shown here once at least 5 players have answered.</p></section>
 <section id="survey"><h2>What players say</h2>
 <p>4 players have answered the survey in the game so far, so these are first signs.</p>
 <ul class="say"><li>4 of 4 said they learned something.</li><li>4 of 4 would tell a friend to play.</li><li>They gave the fun 4.75 out of 5.</li></ul></section>
