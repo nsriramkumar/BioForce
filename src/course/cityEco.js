@@ -184,10 +184,10 @@ export class CityEco {
   // ---- the screen ----
   buildHud() {
     // sorted counter + carry slots (top centre, under the level pill)
-    this.hud = div(`position:fixed;left:50%;top:110px;width:330px;height:64px;transform-origin:50% 0;background:rgba(24,30,52,.88);
+    this.hud = div(`position:fixed;left:50%;top:110px;width:384px;height:64px;transform-origin:50% 0;background:rgba(24,30,52,.88);
       border:3px solid rgb(110,230,150);border-radius:16px;box-sizing:border-box;display:none;z-index:20;pointer-events:none`);
-    this.hud.innerHTML = `<div class="count" style="position:absolute;left:12px;top:5px;width:150px;height:24px;font:21px ${FONT};color:#fff;white-space:nowrap"></div>
-      <div class="hint" style="position:absolute;left:12px;top:33px;width:150px;height:20px;font:15px ${FONT};color:rgb(200,230,210);white-space:nowrap;overflow:hidden"></div>`;
+    this.hud.innerHTML = `<div class="count" style="position:absolute;left:12px;top:5px;width:200px;height:24px;font:21px ${FONT};color:#fff;white-space:nowrap"></div>
+      <div class="hint" style="position:absolute;left:12px;top:33px;width:200px;height:20px;font:16px ${FONT};color:rgb(215,245,225);white-space:nowrap;overflow:hidden"></div>`;
     this.slots = [];
     for (let i = 0; i < this.C.Carry; i++) {
       const s = div(`position:absolute;top:6px;right:${12 + (this.C.Carry - 1 - i) * 52}px;width:46px;height:46px;border:2.5px solid ${INK};
@@ -251,8 +251,9 @@ export class CityEco {
     const total = this.course ? this.totals[this.course] || 0 : 0;
     const show = !!this.course && total > 0 && !this.cardOpen();
     this.hud.style.display = show ? 'block' : 'none';
-    const scale = Math.min(1, Math.max(0.6, Math.min((innerWidth - 40) / 400, (innerHeight - 200) / 300)));
+    const scale = Math.min(1, Math.max(0.78, Math.min((innerWidth - 40) / 400, (innerHeight - 200) / 300)));
     this.hud.style.transform = `translateX(-50%) scale(${scale})`;
+    this.hud.style.top = innerHeight < 480 ? '56px' : '110px';
     this.hud.querySelector('.count').textContent = `♻ Sorted ${this.course ? this.sortedCount(this.course) : 0}/${total}`;
     this.slots.forEach((s, i) => {
       const c = this.carried[i], kind = c && this.C.Kinds[c.kind];

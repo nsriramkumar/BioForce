@@ -13,8 +13,8 @@ export class FramePacer {
   // base(): the full-sharpness pixel ratio for the current quality; setRatio(r): apply a pixel ratio
   // auto(): true while the player's Resolution setting is Auto (otherwise the resolution is theirs)
   // lighten(): last resort before 30 fps, e.g. Graphics Auto dropping to Low; true if it changed something
-  constructor(renderer, look, { base, setRatio, auto = () => true, lighten = () => false } = {}) {
-    this.renderer = renderer; this.base = base; this.setRatio = setRatio; this.auto = auto; this.lighten = lighten; this.changedAt = 0; this.light = false;
+  constructor(renderer, look, { base, start = base, setRatio, auto = () => true, lighten = () => false } = {}) {
+    this.renderer = renderer; this.look = look; this.base = base; this.start = start; this.ceiling = Infinity; this.setRatio = setRatio; this.auto = auto; this.lighten = lighten; this.changedAt = 0; this.light = false;
     this.capped = false;        // true: steady 30 fps
     this.intervals = [];        // recent time between frames (ms), while not capped
     this.gpu = [];              // recent GPU time per frame (ms), when measurable
@@ -55,14 +55,16 @@ export class FramePacer {
     const gpu = this.gpu.length >= 15 ? this.median(this.gpu) : null;
     // 1. resolution: 1/8 steps (1/4 when far too slow), at most every half second
     if (this.base && this.auto() && t - this.changedAt > 500) {
-      const full = this.base(), cur = this.renderer.getPixelRatio();
+      const full = this.base(), cur = this.look.ratio, start = Math.min(full, this.start());
       // with full graphics stop at 60% of the window; once graphics are light (Low), go on down to 360p
-      const floor = this.light ? Math.min(full, Math.max(0.2, 360 / Math.max(1, innerHeight))) : Math.min(full, 1) * 0.6;
+      const floor = this.light ? Math.min(full, Math.max(0.2, 360 / Math.max(1, innerHeight))) : Math.min(start, 1) * 0.6;
       const slow = gpu != null ? gpu > 12.5 : (!this.capped && this.intervals.length >= 30 && this.median(this.intervals) > 19);
-      const roomy = gpu != null && gpu < 7.5;
+      // room for a sharper picture: the chip is quick, or (no timer in this browser) a steady 60 frames a second
+      const roomy = gpu != null ? gpu < 7.5 : (!this.capped && this.intervals.length >= 80 && this.median(this.intervals) < 17.6);
       let next = cur;
       if (slow && cur > floor + 1e-3) next = Math.max(floor, cur - (gpu != null && gpu > 20 ? 0.25 : 0.125));
-      else if (roomy && cur < full - 1e-3) next = Math.min(full, cur + 0.125);
+      else if (roomy && cur < Math.min(full, this.ceiling) - 1e-3) next = Math.min(full, this.ceiling, cur + 0.125);
+      if (next < cur && cur > start) this.ceiling = next;   // that was too much for this computer: don't climb there again
       if (next !== cur) {
         this.setRatio(next); this.changedAt = t; this.gpu.length = 0; this.intervals.length = 0;
         if (this.capped && next < cur) return;

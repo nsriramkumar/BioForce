@@ -122,7 +122,8 @@ function domNode(n, parent, texts, bg = null) {
   if (n.t !== undefined) {
     const text = n.t === '%T' ? texts.shift() ?? '' : n.t;
     const pd = n.pd || [0, 0, 0, 0];
-    const bw = r.w - pd[0] - pd[1], bh = r.h - pd[2] - pd[3];
+    const rim = edge ? edge[1] * 2 : 0;   // the border takes room too: without this a long label wrapped out of its box
+    const bw = r.w - pd[0] - pd[1] - rim - 4, bh = r.h - pd[2] - pd[3] - rim;
     const size = n.sc ? fitSize(text, n.f, bw, bh, n.wr, n.tmax || 100) : n.ts;
     const [weight, family] = FONTS[n.f] || [700, 'system-ui'];
     const o = outlineOf(n, size, bg);
@@ -155,6 +156,7 @@ export async function loadSigns(scene, billboards, base = './', { lowDetail = fa
   const textureCache = new Map();
   let surfaces = 0, boards = 0;
   for (const s of data.signs) {
+    if (s.x.some(x => x === 'Biodiversity Review' || x.includes('Biodiversity Topics:'))) continue;   // boards hidden in the Roblox game too
     const t = data.templates[s.t - 1];
     const rot = new THREE.Matrix4().set(s.cf[3], s.cf[4], s.cf[5], 0, s.cf[6], s.cf[7], s.cf[8], 0, s.cf[9], s.cf[10], s.cf[11], 0, 0, 0, 0, 1);
     const pos = new THREE.Vector3(s.cf[0], s.cf[1], s.cf[2]);

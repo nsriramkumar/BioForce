@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildParts, materialFor, cellKey } from './parts.js';
+import { buildParts, materialFor, cellKey, shapeGeometry } from './parts.js';
+import { crownMaterial, leafColor } from './foliage.js';
 
 const converted = new WeakSet();
 
@@ -16,7 +17,9 @@ export async function loadCity(scene, base = './') {
   // the drawn city goes in one group: parts from every folder share meshes, so far fewer draw calls
   const drawn = new THREE.Group(); drawn.name = 'CityDrawn'; scene.add(drawn);
   groups.set('CityDrawn', drawn);   // course.js and yard.js find parts by index through city.groups
-  for (const m of buildParts(meta, data, { oneGroup: true }).meshes) {
+  const built = buildParts(meta, data, { oneGroup: true });
+  for (const w of built.water) scene.add(w);   // not in the group: its picture changes, the cached shadows do not need it
+  for (const m of built.meshes) {
     m.matrixAutoUpdate = false;   // the city sits still: skip its per-frame matrix update
     drawn.add(m);
     if (m.userData.invisible) { m.visible = false; hidden.push(m); }
@@ -40,10 +43,18 @@ export async function loadCity(scene, base = './') {
   // cost a few hundred draw calls instead of about 1,240, split by city block so off-screen blocks are skipped. The original nodes stay out of the scene for
   // collision (collision.js reads them); invisible ones stay as they are for the viewer's switch.
   const buckets = new Map(), v = new THREE.Color(), v3 = new THREE.Vector3();
+  const crowns = new Map(), box = new THREE.Box3();   // tree tops: leafy crowns instead of smooth balls (foliage.js), one mesh per block
   for (const node of unionNodes) {
     node.updateWorldMatrix(true, true);
     const e = node.userData, gi = e.group;
     if (e.transparency >= 1) { groups.get(meta.groups[gi]).add(node); continue; }
+    if (/^Leaves/.test(node.name) && e.material === 'grass') {
+      box.setFromObject(node);
+      const c = box.getCenter(new THREE.Vector3()), key = cellKey(c.x, c.y, c.z);
+      if (!crowns.has(key)) crowns.set(key, []);
+      crowns.get(key).push({ c, s: box.getSize(new THREE.Vector3()).multiplyScalar(1.08), color: e.color || [0.3, 0.5, 0.3] });
+      continue;
+    }
     node.traverse(o => {
       if (!o.isMesh) return;
       let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
@@ -68,6 +79,17 @@ export async function loadCity(scene, base = './') {
       if (!buckets.has(key)) buckets.set(key, { gi, material: e.material, band, list: [] });
       buckets.get(key).list.push(g);
     });
+  }
+  let tree = 0;
+  for (const list of crowns.values()) {
+    const mesh = new THREE.InstancedMesh(shapeGeometry[4], crownMaterial(), list.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    list.forEach((t, i) => {
+      // turned in quarter steps, so a wide crown stays inside its own space
+      mesh.setMatrixAt(i, m4.compose(t.c, q.setFromAxisAngle(up, (tree % 2) * Math.PI), t.s));
+      mesh.setColorAt(i, leafColor(v.setRGB(t.color[0], t.color[1], t.color[2], THREE.SRGBColorSpace), tree++));
+    });
+    mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'TreeCrowns'; mesh.matrixAutoUpdate = false; mesh.computeBoundingSphere();
+    drawn.add(mesh);
   }
   for (const b of buckets.values()) {
     let material = materialFor(b.material, [1, 1, 1], b.band, true);

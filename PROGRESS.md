@@ -448,3 +448,17 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
   browser allows it (Android), PLAY goes full screen and turns the picture by itself. Tablets and computers are left alone.
 - Readable text: signs never get an outline in the letters' own colour or a thick one (`outlineOf` in `src/world/signs.js`);
   quiz badges are dark on white; the blue, green and pink buttons are a little darker behind white words.
+
+## 2026-12-25 (evening): graphics round, together with the Roblox game
+- Trees: green Ball parts and the "Leaves" unions are drawn as leafy crowns (`src/world/foliage.js`); autumn trees stay golden.
+- Towers: glass walls with window panes, floor bands and frames, each pane reflecting the sky a little differently
+  (`src/world/facade.js`). The reflection picture now has a rough skyline and street, so low panes reflect "buildings".
+- Canal: moving waves with sky reflections (`src/world/water.js`).
+- Light: Roblox's new time of day (ClockTime 15.2, latitude 28), warmer sun, brighter shadows, calmer colours (`look.js`).
+- Sharper picture: the scene is enlarged with a Catmull-Rom curve and light sharpening, and Auto resolution climbs above 360p
+  step by step (up to 1080p, 720p on Low) while the graphics chip has room. Slow computers stay at 360p or lower, as before.
+- Readable text: the fact box on the title page grows with its text; "Press E to pick up litter" is no longer cut off;
+  labels with a border fit on one line; floating labels never cover each other or hide behind the top panels;
+  on phones the top panels use the empty top edge. The boards that Roblox hides while playing are hidden here too.
+- Checked with tools/qa_views.js: 145 cards, menus and quiz screens at 1280x720, 812x375 and 1024x768.
+- Cost on the Intel UHD laptop at 360p: no measurable difference.

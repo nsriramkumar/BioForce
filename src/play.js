@@ -109,8 +109,7 @@ ambBtn.onclick = e => { cityAudio.setAmbience(!cityAudio.ambience); soundLabels(
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  look.setSize();
+  look.setRatio(look.ratio);
 });
 
 const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.Vector3(), head = new THREE.Vector3();

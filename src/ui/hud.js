@@ -37,6 +37,7 @@ export class Hud {
   }
   fitLevel() {
     const el = this.level; el.style.fontSize = '18px';
+    el.style.top = innerHeight < 480 ? '10px' : '64px';   // phones held sideways: use the empty top edge, so the player stays in view
     for (let px = 17; px >= 13 && el.scrollWidth > el.clientWidth; px--) el.style.fontSize = px + 'px';
   }
   setLeaves(n) { this.balance.querySelector('#bf-leaves').textContent = String(n); }

@@ -104,6 +104,7 @@ const gear = new Gear(content.GearUnlocks, species, scene, camera, controller);
 const trails = new Trails(scene, camera, collider);
 const powerUps = new PowerUps(controller);
 run.cityEco = cityEco; run.species = species;
+billboards.avoid = () => [run.hud.level, cityEco.hud];   // floating labels stay clear of these
 run.hud.balance.style.display = 'none';            // the dock carries the Leaves pill
 const cardOpen = () => run.lesson.open || run.quiz.open || run.starsCard.card.style.display !== 'none';
 cityEco.cardOpen = () => run.lesson.open || run.quiz.open;
@@ -218,7 +219,7 @@ run.onHub = () => goHub();
 addEventListener('keydown', e => { if (e.code === 'KeyR' && mode === 'course') run.die(true); }); // Roblox's Reset Character
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  if (quality.resolution === 'auto') { renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), quality.fullRatio())); renderer.setSize(innerWidth, innerHeight); look.setSize(); }   // Auto stays at most 360p
+  if (quality.resolution === 'auto') look.setRatio(Math.min(look.ratio, quality.fullRatio()));
   else quality.applyResolution();   // a fixed 720p etc. stays 720 rows tall in the new window size
 });
 
@@ -286,8 +287,8 @@ const clock0 = performance.now();
 let lastT = performance.now(), frames = 0, fpsT = lastT, fps = 0, busyWas = null;
 // smooth play on slower computers: lower drawing resolution a little, then a steady 30 fps (pacer.js)
 const pacer = new FramePacer(renderer, look, {
-  base: () => quality.fullRatio(),
-  setRatio: r => { renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight); look.setSize(); },
+  base: () => quality.fullRatio(), start: () => quality.startRatio(),
+  setRatio: r => look.setRatio(r),
   auto: () => quality.resolution === 'auto',
   // Graphics on Auto: switch to Low (no shadows or glow) if even the lowest resolution is too slow
   lighten: () => { if (quality.setting !== 'auto' || quality.level === 'low') return false; quality.level = 'low'; quality.watch.done = true; quality.apply(); return true; },

@@ -22,16 +22,16 @@ export class Quality {
   }
 
   // full sharpness for this screen and detail level (pixels drawn per layout pixel)
-  // Auto draws at most 360p (fast on every computer); pacer.js lowers it more if even that is slow
-  fullRatio() { return Math.min(devicePixelRatio, this.level === 'high' ? 2 : 1, Math.max(0.05, 360 / Math.max(1, innerHeight))); }
+  // Auto starts at 360p (fast on every computer). pacer.js lowers it if even that is slow, and raises it step by
+  // step up to 1080p while the graphics chip has plenty of room, so strong computers get a sharp picture.
+  startRatio() { return Math.min(devicePixelRatio, this.level === 'high' ? 2 : 1, Math.max(0.05, 360 / Math.max(1, innerHeight))); }
+  fullRatio() { return Math.max(this.startRatio(), Math.min(devicePixelRatio, 2, (this.level === 'high' ? 1080 : 720) / Math.max(1, innerHeight))); }
 
   // the pixel ratio the chosen resolution needs in this window (auto: 360p; pacer.js lowers it if needed)
   applyResolution() {
-    const ratio = this.resolution === 'auto' ? this.fullRatio()
+    const ratio = this.resolution === 'auto' ? this.startRatio()
       : Math.min(4, Math.max(0.05, this.resolution / Math.max(1, innerHeight)));
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(innerWidth, innerHeight);
-    this.look?.setSize();
+    this.look.setRatio(ratio);
   }
 
   setResolution(res) {
@@ -42,7 +42,7 @@ export class Quality {
   }
 
   // what is being drawn now, as a video-style name: "720p"
-  get drawnName() { return this.renderer.domElement.height + 'p'; }
+  get drawnName() { return this.look.sceneTarget.height + 'p'; }
 
   // the graphics chip the browser draws with; software: the browser is not using the graphics chip at all
   get gpuInfo() {
@@ -83,7 +83,6 @@ export class Quality {
     // edge smoothing: 4x on High, 2x on Low (half the cost, still no jagged edges)
     const samples = high ? 4 : 2;
     if (this.look.sceneTarget.samples !== samples) { this.look.sceneTarget.samples = samples; this.look.sceneTarget.dispose(); }
-    this.look.setSize();
     this.camera.far = high ? 6000 : 2200;
     this.camera.updateProjectionMatrix();
     this.env.setViewDistance(high ? 1 : 0.6);

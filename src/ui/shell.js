@@ -123,7 +123,7 @@ export class Splash {
     // fact ticker
     this.facts = facts.filter(s => s.fact);
     this.factIndex = Math.floor(Math.random() * Math.max(this.facts.length, 1));
-    this.ticker = el('div', `position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(92vw,980px);height:56px;border-radius:18px;background:rgba(255,249,234,.95);
+    this.ticker = el('div', `position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(92vw,980px);min-height:56px;border-radius:18px;background:rgba(255,249,234,.95);
       border:3px solid ${INK};box-sizing:border-box;z-index:6;display:flex;align-items:center;padding:4px 12px`);
     this.hint = el('div', `width:100%;font:700 16px/1.2 ${GOTHAM};color:${INK};text-align:center;transition:opacity .3s;opacity:0;overflow:hidden;max-height:76px`);
     this.ticker.appendChild(this.hint);
@@ -134,10 +134,11 @@ export class Splash {
     addEventListener('resize', this.onResize = () => { this.layout(); this.fitHint(); });
   }
 
-  // like TextScaled in Roblox: shrink the fact until it fits its 76 px box (long facts on narrow phones)
+  // the box grows with a long fact (up to 76 px of text, less when PLAY is close above it); only then the letters shrink
   fitHint() {
-    const h = this.hint; h.style.fontSize = '16px';
-    for (let px = 15; px >= 10 && h.scrollHeight > h.clientHeight + 1; px--) h.style.fontSize = px + 'px';
+    const h = this.hint, room = this.play ? innerHeight - 12 - 18 - this.play.getBoundingClientRect().bottom : 76;
+    h.style.fontSize = '16px'; h.style.maxHeight = Math.max(44, Math.min(76, room > 0 && this.play.isConnected ? room : 76)) + 'px';
+    for (let px = 15; px >= 12 && h.scrollHeight > h.clientHeight + 1; px--) h.style.fontSize = px + 'px';
   }
 
   showFact() {
