@@ -8,6 +8,10 @@
 //    the Biome Complete card
 //  - the City eco mission after the quiz (Phase 5a): GameManager startPostQuiz and EcoActionWorld.onAction,
 //    in the Eco Yard at the back of the Extended Trail; 50 Leaves per finished mission
+import { ChoiceCard } from '../ui/choiceCard.js';
+import { Warmup } from '../learn/warmup.js';
+import { Save } from '../game/save.js';
+import { guideOn } from './guide.js';
 import * as THREE from 'three';
 import { cfMatrix } from './course.js';
 import { Hud } from '../ui/hud.js';
@@ -21,7 +25,7 @@ import { YardPrompts } from './yard.js';
 
 const FALL_DROP = 16;                                   // GameManager FALL_DROP
 const COMPLETION_LEAVES = { Easy: 50, Medium: 75, Hard: 100 };
-const TRAIL_LEAVES = 10;
+const TRAIL_LEAVES = { Easy: 25, Medium: 45, Hard: 65 };
 const LEAVES_PER_QUESTION = 25;                         // per right quiz answer
 const PASS_SCORE = 4;                                   // GameConfig.QuizPassScore
 const LEAVES_PER_TASK = 50;                             // per finished eco mission
@@ -57,9 +61,12 @@ export class Run {
     this.tracker = new MissionTracker(this.eco.Stations);                    // EcoActionClient
     this.yardPrompts = new YardPrompts(billboards);                          // the station ProximityPrompts
     this.hud = new Hud(billboards);
+    this.paidLessons = new Set();
     this.lesson = new StageLesson(content.StageLessons.Lessons.ModernCity);   // StageLearningGui
     this.briefing = new Briefing(content.LevelBriefings.ModernCity);         // LevelBriefingClient
-    this.quiz = new Quiz();                                                  // BiomeQuizGui
+    this.card = new ChoiceCard();                                            // Quick guess (WarmupClient)
+    this.quiz = new Quiz(content.QuizReflections, content.RealLifeMissions);                                                  // BiomeQuizGui
+    this.lesson.onRead = stage => this.lessonRead(stage);
     this.bank = new QuizBank(content.CityQuizPools);                         // BiomeQuizQuestions + QuizMemory
     this.starsCard = new StarsCard(); this.trailChoice = new TrailChoice(); this.celebration = new Celebration();
     this.onHub = null;                                                       // set by the page (the hub comes in Phase 7)
@@ -150,7 +157,7 @@ export class Run {
   }
 
   // ---------- run flow ----------
-  start(name) {
+  start(name, fresh) {
     this.course = this.courses[name];
     this.runId++;
     this.stage = 1; this.checkpoint = null;
@@ -165,25 +172,94 @@ export class Run {
     this.phase = 'briefing';
     this.fall = { y: -Infinity, onCourse: false };
     this.hud.hidePanel();
-    this.lesson.hide();                       // a new course closes any open lesson
+    this.lesson.hide(); this.card.close();    // a new course closes any open lesson
     this.quiz.close(); this.trailChoice.hide(); this.celebration.hide();
     this.hud.setLevel(this.course.difficulty, this.stage);
     this.cityEco?.setCourse(this.course.name);
     this.spawnAt(this.spawnDestination());
     const runId = this.runId;
+    // CourseResume: a course left in the middle can go on from the stage you reached
+    const saved = !fresh && Save.get('resume')?.[name];
+    if (saved?.stage > 1) { this.offerResume(name, saved, runId); return; }
     this.briefing.show(this.course.difficulty, () => { if (this.runId === runId && this.phase === 'briefing') this.beginCourse(); });
   }
+
+  offerResume(name, saved, runId) {
+    const mine = () => this.runId === runId && this.phase === 'briefing';
+    this.card.ask({
+      header: '👋 Welcome back!', question: `You got to stage ${saved.stage} of Modern City ${this.course.difficulty}. Go on from there?`,
+      options: [{ text: 'Go on from stage ' + saved.stage, icon: '▶️', color: 'rgb(28,128,68)' }, { text: 'Start over', icon: '🔄', color: 'rgb(28,108,205)' }],
+      onPick: i => {
+        this.card.close();
+        if (!mine()) return;
+        if (i === 1) { this.saveStage(null); this.start(name, true); return; }
+        this.phase = 'playing'; this.stage = saved.stage; this.falls = saved.falls || 0;
+        this.checkpoint = this.course.boxes.checkpoints.find(c => c.stage === saved.stage);
+        this.hud.setLevel(this.course.difficulty, this.stage);
+        this.spawnAt(this.respawnDestination());
+        setTimeout(() => { if (this.runId === runId && this.phase === 'playing' && this.stage === saved.stage) this.lesson.show(this.course.difficulty, saved.stage); }, 1000);
+      },
+    });
+  }
+
+  // null = the course is finished or starts again from the beginning
+  saveStage(stage) {
+    const all = { ...(Save.get('resume') || {}) };
+    if (stage) all[this.course.name] = { stage, falls: this.falls }; else delete all[this.course.name];
+    Save.set('resume', all);
+  }
+
+  // FallHelpClient: after 10 falls in one run (and again after 25) a card offers help
+  offerHelp() {
+    const key = this.runId + ':' + this.falls;
+    if (this.phase !== 'playing' || this.trailCheckpoint || !(this.falls === 10 || this.falls === 25) || this.helpedAt === key) return;
+    this.helpedAt = key;
+    const runId = this.runId, d = this.course.difficulty, below = { Medium: 'Easy', Hard: 'Medium' }[d];
+    const fits = () => this.runId === runId && this.phase === 'playing' && this.alive;
+    const show = tries => {
+      if (this.runId !== runId || tries <= 0) return;
+      if (!fits() || this.lesson.open || this.card.open) { setTimeout(() => show(tries - 1), 250); return; }
+      const tip = 'Tip: ' + (this.briefing.copy?.[d]?.route || 'Take your time and watch the platforms before you jump.');
+      const options = [];
+      if (!this.guideIsOn()) options.push({ text: 'Show me the way', icon: '✨', color: 'rgb(230,150,30)', pick: () => Save.set('courseGuide', true) });
+      if (below) options.push({ text: `Try ${below} instead`, icon: '⬇️', color: 'rgb(28,108,205)', pick: () => this.start('ModernCity_' + below) });
+      options.push({ text: 'Keep going!', icon: '💪', color: 'rgb(28,128,68)' });
+      this.card.ask({ header: '💪 This part is tricky!', question: tip, options, onPick: i => { this.card.close(); if (fits()) options[i].pick?.(); } });
+    };
+    setTimeout(() => show(60), 1000);
+  }
+
+  guideIsOn() { return guideOn(Object.values(Progress.stars()).filter(n => n > 0).length); }
+  // the guide hides while there is something to read (CourseGuideClient reading())
+  get guiding() { return this.alive && this.phase === 'playing' && !this.trailCheckpoint && !this.lesson.open && !this.card.open && this.guideIsOn(); }
 
   // LevelBriefingReady → beginCourse
   beginCourse() {
     this.phase = 'playing';
     // scheduleFirstLesson(player, state, 1): Stage 1's lesson a second after the course starts
     const runId = this.runId;
-    setTimeout(() => { if (this.runId === runId && this.phase === 'playing' && this.stage === 1) this.lesson.show(this.course.difficulty, 1); }, 1000);
+    setTimeout(() => { if (this.runId === runId && this.phase === 'playing' && this.stage === 1) this.firstLesson(runId); }, 1000);
+  }
+
+  // "Quick guess!" (Logic.Warmup): 3 questions before the first lesson of a level that is new to this player
+  firstLesson(runId) {
+    const d = this.course.difficulty, atStart = () => this.runId === runId && this.phase === 'playing' && this.stage === 1;
+    if (!Warmup.eligible(d)) { this.lesson.show(d, 1); return; }
+    Warmup.run(this.card, this.bank.pools, d, leaves => {
+      if (leaves) this.pay(leaves, 'for the Quick guess');
+      if (atStart()) this.lesson.show(d, 1);
+    });
+  }
+
+  // +1 Leaf for reading a lesson: open for 5 seconds and closed with the button, once per lesson and run
+  lessonRead(stage) {
+    if (!this.course) return;
+    const key = this.runId + ':' + stage;
+    if (!this.paidLessons.has(key)) { this.paidLessons.add(key); this.pay(1, 'for reading the lesson'); }
   }
 
   // movement and jumping are sunk while the briefing is open
-  get movementLocked() { return this.briefing.open; }
+  get movementLocked() { return this.briefing.open || this.phase === 'briefing'; }
 
   spawnDestination() {
     const d = this.course.data;
@@ -225,6 +301,7 @@ export class Run {
     if (!this.alive) return;
     this.alive = false;
     this.falls++;
+    if (this.phase === 'playing' && !this.trailCheckpoint && this.stage > 1) this.saveStage(this.stage);   // the falls count when you go on later
     this.character.root.visible = false;
     this.respawnAt = this.now + (quick ? 0.3 : RESPAWN_TIME);
   }
@@ -232,9 +309,10 @@ export class Run {
   reach(stage, cp) {
     if (this.phase !== 'playing' || stage <= this.stage) return;
     this.stage = stage;
+    this.saveStage(stage);
     this.checkpoint = cp || this.course.boxes.checkpoints.find(c => c.stage === stage);
     this.hud.setLevel(this.course.difficulty, stage);
-    this.lesson.show(this.course.difficulty, stage); // ShowStageLearning: this stage's lesson pops up
+    this.card.close(); this.lesson.show(this.course.difficulty, stage); // ShowStageLearning: this stage's lesson pops up
   }
 
   trailUnlocked() { return this.trailPassRun === this.runId; }
@@ -253,6 +331,7 @@ export class Run {
       const f = this.course.boxes.finish.pos;
       if (this.controller.position.distanceTo(f) > 12) this.spawnAt({ feet: v2.set(f.x, f.y + 2, f.z).clone(), look: this.course.data.routeDir });
     }
+    this.saveStage(null);                     // at the finish: nothing left to go on from
     if (this.completionPaidRun !== this.runId) {
       this.completionPaidRun = this.runId;
       this.pay(COMPLETION_LEAVES[this.course.difficulty], 'for finishing the course');
@@ -260,7 +339,7 @@ export class Run {
     // Real players draw 5 questions from the bank, skipping ones they have seen (QuizMemory)
     const questions = this.bank.draw(this.course.difficulty);
     this.phase = 'quiz';
-    this.lesson.hide();                       // StartBiomeQuiz closes the lesson
+    this.lesson.hide(); this.card.close();    // StartBiomeQuiz closes the lesson
     const runId = this.runId;
     // a failed first quiz offers Restart Quiz (new questions) or Restart Level; the second quiz is final
     this.quiz.start({
@@ -295,6 +374,7 @@ export class Run {
   // BiomeQuizFinished
   quizFinished(score, choice) {
     const passed = score >= PASS_SCORE;
+    Warmup.quizCompleted(this.course.difficulty, this.quiz.rights);
     this.payQuiz(score);
     if (passed) {
       Progress.passed(this.course.difficulty);
@@ -359,13 +439,13 @@ export class Run {
     // the extended trail is optional: ask whether to take it, go to the next level, or return to the hub.
     // Hard shows the biome congrats first. After the trail it pays once, then asks again without the trail.
     if (this.course.data.trail.length && (this.trailUnlocked() || this.trailFinished)) {
-      if (this.trailFinished && this.trailPaidRun !== this.runId) { this.trailPaidRun = this.runId; this.pay(TRAIL_LEAVES, 'for the Extended Trail'); }
+      if (this.trailFinished && this.trailPaidRun !== this.runId) { this.trailPaidRun = this.runId; this.pay(TRAIL_LEAVES[diff], 'for the Extended Trail'); }
       const celebrate = !next && !this.trailFinished;
       this.phase = 'trailChoice';
       if (celebrate) this.celebration.show('choice');
       const runId = this.runId;
       // the popup waits out the celebration (5 s) and the 2 s it gives the level rating to appear
-      this.trailChoice.show({ trailDone: this.trailFinished, trailLeaves: TRAIL_LEAVES, nextDifficulty: next, celebrate },
+      this.trailChoice.show({ trailDone: this.trailFinished, trailLeaves: TRAIL_LEAVES[diff], nextDifficulty: next, celebrate },
         (celebrate ? 5000 : 0) + 2000,
         choice => {
           if (this.runId !== runId || this.phase !== 'trailChoice') return;
@@ -410,7 +490,7 @@ export class Run {
     if (!this.alive) {
       this.yardPrompts.update(null, null, now, null);   // prompts hide while you respawn
       this.prompt.show(null, now);
-      if (now >= this.respawnAt) this.spawnAt(this.respawnDestination());
+      if (now >= this.respawnAt) { this.spawnAt(this.respawnDestination()); this.offerHelp(); }
       return;
     }
     const feet = this.controller.position, root = v2.set(feet.x, feet.y + 3, feet.z).clone();

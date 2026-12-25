@@ -5,6 +5,8 @@
 //    Roblox hub); only Modern City opens. Then BiomeLearningScript's intro (once per visit) and ClientController's
 //    "🎯 Pick Your Challenge" card (Easy / Medium / Hard, locks and best stars).
 //  - Tutorial: StarterPlayerScripts.TutorialUI ("❓ HOW TO PLAY" card carousel), by itself the first time only.
+import { turnSideways } from './landscape.js';
+
 const FONT = "'Fredoka One','Fredoka',system-ui,sans-serif";
 const GOTHAM = "'Gotham','Montserrat',system-ui,sans-serif";
 const INK = 'rgb(20,32,40)';
@@ -92,7 +94,7 @@ export class Splash {
       c.appendChild(ic);
       c.appendChild(el('div', `position:absolute;left:0;right:0;top:56px;height:30px;text-align:center;font-size:22px;line-height:30px;${stroke(2.5)}`, b.name));
       c.appendChild(el('div', `position:absolute;left:6px;right:6px;top:84px;height:18px;text-align:center;font:700 14px/18px ${GOTHAM};${stroke(2)};white-space:nowrap`, b.motto));
-      if (b.key === 'ModernCity') c.appendChild(el('div', `position:absolute;right:-12px;top:-14px;width:60px;height:24px;border-radius:12px;background:rgb(40,180,90);
+      if (b.key === 'ModernCity') c.appendChild(el('div', `position:absolute;right:-12px;top:-14px;width:60px;height:24px;border-radius:12px;background:rgb(18,122,58);
         border:2.5px solid ${INK};box-sizing:border-box;font-size:14px;line-height:19px;text-align:center`, '✅ PLAY'));
       else { c.style.overflow = 'hidden'; c.appendChild(comingSoon(11, '10%', '23%')); }
       this.cards.appendChild(c);
@@ -226,6 +228,7 @@ export class Splash {
       this.play.onclick = async () => {
         if (this.started) return;
         this.started = true;
+        turnSideways();   // phones: full screen, picture on its side (where the browser allows it)
         clearInterval(this.factTimer);
         this.play.style.transform = 'scale(.9)';
         await new Promise(r => setTimeout(r, 150));
@@ -371,6 +374,8 @@ export class Hub {
     const diffs = [['Easy', '🌱 Easy', [70, 190, 95]], ['Medium', '🔥 Medium', [255, 155, 40]], ['Hard', '⚡ Hard', [230, 70, 85]]];
     const unlocked = 1 + (this.progress.hasPassed('Easy') ? 1 : 0) + (this.progress.hasPassed('Easy') && this.progress.hasPassed('Medium') ? 1 : 0);
     const stars = this.progress.stars();
+    // the level to play next: the first open one without a star; gold edge and "Start here!"
+    const next = diffs.findIndex(([d], i) => i + 1 <= unlocked && !stars['ModernCity_' + d]);
     const chunky = (text, color, locked, onClick) => {
       const b = el('button', `min-height:64px;border:3px solid ${INK2};border-radius:14px;background:${locked ? rgb(90, 92, 100) : rgb(...color)};color:#fff;
         font:20px/1.15 ${FONT};${stroke(2, INK2)};cursor:${locked ? 'default' : 'pointer'};white-space:pre-line;transition:transform .12s`, text);
@@ -380,11 +385,14 @@ export class Hub {
         b.onclick = onClick;
       }
       grid.appendChild(b);
+      return b;
     };
     diffs.forEach(([d, label, color], i) => {
       const locked = i + 1 > unlocked;
-      const best = stars['ModernCity_' + d] || 0;
-      chunky(locked ? `🔒 ${d}\npass ${i === 1 ? 'Easy' : 'Medium'} first` : `${label}\n${'⭐'.repeat(best)}${'☆'.repeat(3 - best)}`, color, locked, () => { this.hide(); this.onStart('ModernCity_' + d); });
+      const best = stars['ModernCity_' + d] || 0, saved = this.progress.resume?.('ModernCity_' + d);
+      const b = chunky(locked ? `🔒 ${d}\nPass the ${i === 1 ? 'Easy' : 'Medium'} quiz first` : `${label}  ${'⭐'.repeat(best)}${'☆'.repeat(3 - best)}\n${saved ? '💾 Go on from stage ' + saved : (i === next ? '👉 Start here! ' : '') + LEVEL_FEEL[i]}`, color, locked, () => { this.hide(); this.onStart('ModernCity_' + d); });
+      b.style.fontSize = '17px'; b.style.padding = '6px 4px';
+      if (i === next) b.style.border = '5px solid rgb(255,200,40)';
     });
     chunky('✖ Cancel', [120, 128, 160], false, () => this.closeCards());
     card.style.display = 'block';
@@ -403,6 +411,8 @@ const STEPS = [
   { title: 'Earn Leaves', art: ['🍃', '🛒', '✨'], color: [235, 175, 40], body: 'Earn Leaves by playing. Spend them on trails, avatars and power-ups.' },
   { title: "You're Ready!", art: ['🚀', '🌱', '🏆'], color: [40, 175, 120], body: 'Press Shift (or tap Sprint) to run. Tap HELP to see this again.' },
 ];
+
+const LEVEL_FEEL = ['Big platforms', 'Smaller platforms', 'Tiny platforms'];
 
 export class Tutorial {
   constructor() {

@@ -29,6 +29,9 @@ export class Briefing {
     this.title = el('div', `position:absolute;left:18px;right:18px;top:37px;color:#fff;font:31px/1.15 ${FONT};white-space:nowrap`);
     this.header.append(this.kicker, this.title);
     this.body = el('div', 'margin:8px 10px 0 12px;display:flex;flex-direction:column;gap:7px;overflow:hidden auto;scrollbar-width:thin');
+    // who lives here and what is wrong (LevelBriefings.story), above the three steps
+    this.story = el('div', `background:rgb(255,232,176);border-radius:12px;margin-right:7px;padding:8px 10px;color:${INK};font:700 max(15px,calc(19px * var(--k)))/1.2 ${GOTHAM}`);
+    this.body.appendChild(this.story);
     this.rows = ROW_COLORS.map((bg, i) => {
       const row = el('div', `position:relative;background:${bg};border-radius:12px;margin-right:7px;padding:7px 10px 9px 42px`);
       const marker = el('div', `position:absolute;left:9px;top:9px;width:24px;height:24px;border-radius:8px;background:${ACCENT[0]};color:#fff;
@@ -55,6 +58,7 @@ export class Briefing {
     this.onReady = onReady;
     this.kicker.textContent = `${difficulty.toUpperCase()}  ·  LEVEL INSTRUCTIONS`;
     this.title.textContent = 'Modern City';
+    this.story.textContent = copy.story || ''; this.story.style.display = copy.story ? '' : 'none';
     const steps = [
       ['Cross the course', copy.route],
       ['Pass the quiz', `Answer 5 quiz questions at the finish. Get ${PASS_SCORE} right to pass.`],

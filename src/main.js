@@ -35,6 +35,11 @@ import { Splash, Hub, Tutorial, TOUR } from './ui/shell.js';
 import { GameMenu } from './ui/menu.js';
 import { PowerUps } from './game/powerups.js';
 import { Save, Wallet } from './game/save.js';
+import { CourseGuide } from './course/guide.js';
+import { ChoiceCard } from './ui/choiceCard.js';
+import { keepLandscape } from './ui/landscape.js';
+
+keepLandscape();   // phones play sideways only
 
 const loading = document.getElementById('loading');
 const bar = document.getElementById('loadbar');
@@ -90,8 +95,9 @@ const wearer = new AvatarWearer(scene, character, designs);
 const wallet = { get: () => run.leaves, spend: n => run.spend(n), add: n => run.setLeaves(run.leaves + n) };
 const avatarShop = new AvatarShop({ designs, wearer, wallet });
 const cityEco = new CityEco(ecoWorld, content, n => run.payQuiet(n));
+const guide = new CourseGuide(scene, billboards, camera);
 const species = new SpeciesHunt(scene, billboards, content, ecoData, n => run.payQuiet(n));
-const book = new SpeciesBookPage(content.SpeciesBook, species);
+const book = new SpeciesBookPage(content.SpeciesBook, species, content.RealLifeMissions);
 const gear = new Gear(content.GearUnlocks, species, scene, camera, controller);
 const trails = new Trails(scene, camera, collider);
 const powerUps = new PowerUps(controller);
@@ -111,7 +117,7 @@ quality.onAutoDrop = () => run.hud.toast('⚙️ Low detail on', 'For smoother p
 // ---------- game state: 'splash' | 'hub' | 'course' ----------
 let mode = 'splash';
 const tutorial = new Tutorial();
-const hub = new Hub({ content, progress: { hasPassed: d => Progress.hasPassed(d), stars: () => Progress.stars() }, onStart: name => startCourse(name), onOpen: on => { hubCard = on; } });
+const hub = new Hub({ content, progress: { hasPassed: d => Progress.hasPassed(d), stars: () => Progress.stars(), resume: n => Save.get('resume')?.[n]?.stage }, onStart: name => startCourse(name), onOpen: on => { hubCard = on; } });
 hub.avoid = () => { try { return menu.dock.style.display === 'none' ? null : menu.dock.getBoundingClientRect(); } catch { return null; } };
 let hubCard = false;
 
@@ -128,7 +134,7 @@ let lessonIndex = 0;
 const menu = new GameMenu({
   catalog: content.LeafCatalog, wallet, avatarShop, trails, powerUps, run, book, gear, quality, audio: cityAudio,
   earnLine: 'Earn Leaves by finishing courses (+50 Easy, +75 Medium, +100 Hard), +25 per quiz answer you get right, +50 for finishing a set of eco tasks, '
-    + '+25 for each piece of City litter in the right bin, +10 for an Extended Trail, +250 per finished Species Book page, +500 for all 36 species, '
+    + '+25 for each piece of City litter in the right bin, +25 Easy, +45 Medium or +65 Hard for an Extended Trail, +250 per finished Species Book page, +500 for all 36 species, '
     + 'and Daily rewards. Lessons and the final quiz are never skipped.',
   inCourse: () => mode === 'course',
   onHub: () => goHub(),
@@ -193,7 +199,7 @@ function goHub() {
   run.runId++;                       // stops any timers waiting on the old run
   run.phase = 'hub';
   run.alive = false; run.respawnAt = Infinity;
-  run.lesson.hide(); run.quiz.close(); run.trailChoice.hide(); run.celebration.hide(); run.briefing.close();
+  run.card.close(); run.lesson.hide(); run.quiz.close(); run.trailChoice.hide(); run.celebration.hide(); run.briefing.close();
   run.starsCard.card.style.display = 'none';
   run.hud.hidePanel(); run.prompt.show(null, run.now || 0); run.yardPrompts?.update(null, null, run.now || 0, null);
   run.tracker?.clear();
@@ -228,6 +234,38 @@ splash.run().then(() => {
   menu.setHidden(!!menu.busy);
   if (!Tutorial.seen()) setTimeout(() => tutorial.open(), 500);
 });
+
+// ---------- "How did it go?" (RealLifeClient): on a later visit, once, when the hub is quiet ----------
+const missionCard = new ChoiceCard();
+const dueMission = Save.get('realMission', null);
+function askMission() {
+  const M = content.RealLifeMissions, F = M.FollowUp, mission = M.Missions[dueMission.id];
+  if (!mission) { Save.set('realMission', null); return; }
+  const answer = (key, reason, keep) => {
+    const log = Save.get('missionAnswers', []); log.push({ id: dueMission.id, answer: key, reason, at: Date.now() }); Save.set('missionAnswers', log.slice(-50));
+    if (!keep) Save.set('realMission', null);
+  };
+  const colors = { done: 'rgb(40,150,80)', started: 'rgb(28,108,205)', notyet: 'rgb(214,106,10)' };
+  missionCard.ask({
+    header: M.Header, question: F.question.replace('%s', mission.text), note: F.note, skip: 'Skip', onSkip: () => { answer('skipped', undefined, true); missionCard.close(); },
+    options: F.options.map(o => ({ text: o.text, icon: o.icon, color: colors[o.key] })),
+    onPick: i => {
+      const key = F.options[i].key;
+      if (key !== 'notyet') { answer(key, undefined, key === 'started'); missionCard.say(F[key]); return; }
+      missionCard.ask({
+        question: M.BarrierQuestion, options: M.Barriers.map(b => ({ text: b.text, icon: b.icon })), skip: 'Skip', onSkip: () => { answer('notyet', undefined, true); missionCard.close(); },
+        onPick: k => { const b = M.Barriers[k]; answer('notyet', b.key, !b.closes); missionCard.say(b.tip + (b.addHow ? mission.how : '')); },
+      });
+    },
+  });
+}
+if (dueMission) {
+  let quiet = 0;
+  const timer = setInterval(() => {
+    quiet = mode === 'hub' && !menu.busy && !tutorial.isOpen && hub.intro.style.display === 'none' && hub.challenge.style.display === 'none' && !document.hidden ? quiet + 0.5 : 0;
+    if (quiet >= 2) { clearInterval(timer); askMission(); }
+  }, 500);
+}
 
 // ---------- frame loop ----------
 let tourT = 0;
@@ -297,6 +335,7 @@ renderer.setAnimationLoop(t => {
   let ver = 0; for (const m of staticInstanced) ver += m.instanceMatrix.version + (m.visible ? 0 : 1e6);
   if (ver !== staticVersion) { staticVersion = ver; shadowCache.invalidate(); }
   look.render(scene, camera);
+  guide.update(mode === 'course' && run.guiding, run.course, controller.position, now);
   billboards.hidden = mode === 'hub';   // the hub cards cover the city: no course signs peeking through
   billboards.update();
   if (mode === 'course') run.yardPrompts.separate();

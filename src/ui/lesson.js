@@ -52,7 +52,7 @@ export class StageLesson {
     card.append(ribbonRow, this.title, this.fact, this.hint, this.ok);
     document.body.appendChild(card);
 
-    this.ok.onclick = e => { e.currentTarget.blur(); this.hide(); };
+    this.ok.onclick = e => { e.currentTarget.blur(); const read = this.open && performance.now() - this.shownAt >= 5000; this.hide(); if (read) this.onRead?.(this.stage); };
     this.speak.onclick = e => {
       e.currentTarget.blur();
       if (ReadAloud.speaking) { ReadAloud.stop(); this.speak.textContent = '🔊'; return; }
@@ -74,7 +74,7 @@ export class StageLesson {
     this.fact.textContent = lesson.fact;
     this.card.scrollTop = 0;
     this.card.style.display = 'flex';
-    this.open = true;
+    this.open = true; this.stage = stage; this.shownAt = performance.now();
     this.fit();
     // UIScale pop-in: 0.85 → 1 over 0.3 s, Back out
     this.card.animate([{ transform: 'translate(-50%,-50%) scale(.85)' }, { transform: 'translate(-50%,-50%) scale(1)' }],

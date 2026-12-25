@@ -8,7 +8,7 @@ import { RARITY_COLORS } from './avatars.js';
 
 const ORDER = ['leafRanger', 'beeKeeper', 'turtleDiver', 'tuna', 'ladybug', 'tree', 'foxScout', 'butterfly', 'penguin', 'bush',
   'owlSage', 'ecoBot', 'lionKing', 'treeSpirit', 'whale', 'liger', 'nightBat', 'bugMix', 'fireWolf', 'megaBot'];
-const CRATE = { name: 'Mystery Avatar Crate', icon: '🎁', price: 250 };
+const CRATE = { name: 'Mystery Avatar Crate', icon: '🎁', price: 275 };
 const SPIN = ['🍃', '🐝', '🐢', '🐟', '🐞', '🦊', '🦋', '🐧', '🦉', '🤖', '🦁', '🌳', '🐋', '🐯', '🌿', '🦇', '🪲', '🐺'];
 const C = { bg: [16, 41, 44], panel: [32, 77, 70], leaf: [112, 211, 145], gold: [255, 213, 108], text: [243, 249, 238] };
 const INK = 'rgb(18,32,40)';

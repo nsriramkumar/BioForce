@@ -2,6 +2,7 @@
 // the course hunt, found ones in colour, the rest as ❓, a page per biome with its count, and a tap on a card
 // to read it. In Roblox it opens from the 📖 SPECIES tile; the tile dock comes with the menus in Phase 7.
 import { rgb, css, lerp } from '../world/kit.js';
+import { Save } from '../game/save.js';
 
 const FONT = "'Fredoka One','Fredoka',system-ui,sans-serif";
 const C = { bg: [16, 41, 44], gold: 'rgb(255,213,108)', text: 'rgb(243,249,238)' };
@@ -18,7 +19,8 @@ function shrink(el, min = 8) {
 }
 
 export class SpeciesBookPage {
-  constructor(Book, hunt) {
+  constructor(Book, hunt, missions) {
+    this.missions = missions;
     this.Book = Book; this.hunt = hunt;
     this.shade = div('position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:55;align-items:center;justify-content:center');
     this.panel = div(`position:relative;width:min(660px,calc(100vw - 64px));height:min(560px,calc(100vh - 96px));background:${css(C.bg)};
@@ -50,6 +52,9 @@ export class SpeciesBookPage {
     const detail = div(`color:${C.gold};font:700 16px/1.3 system-ui,sans-serif;white-space:pre-line;flex:none`,
       n === 0 ? 'No species yet. Look for ❓ bubbles above checkpoints 2, 3 and 4 of every course!' : 'Tap a species card to read its fact and how you can help.');
     this.content.appendChild(detail);
+    // the real-life mission picked after a quiz
+    const M = this.missions, mine = M && Save.get('realMission', null), mission = mine && M.Missions[mine.id];
+    if (mission) this.content.appendChild(div(`flex:none;padding:8px 10px;border-radius:10px;background:rgba(110,230,150,.16);color:#fff;font:600 16px/1.35 system-ui,sans-serif;white-space:pre-line`, `${M.Header}: ${mission.text}\n${mission.how}`));
     for (const b of B.Biomes) {
       const got = B.List.filter(sp => sp.biome === b.key && set.has(sp.id)).length;
       const total = B.BiomeTotal[b.key] || 9;

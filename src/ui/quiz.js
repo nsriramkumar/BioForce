@@ -4,15 +4,20 @@
 //  - question card with 🔊 Read Aloud (reads the question and the four choices)
 //  - four coloured answers A–D (purple, blue, orange, pink); a 2 × 2 grid when the card is at least 460 wide
 //  - after an answer: the right one turns green, a wrong pick red, the rest hide; "🎉 Correct!" / "🤔 Not quite." + why
+//  - then a reflection (10 seconds to stop and think, then 4 choices without a wrong answer) and, once per visit,
+//    a real-life mission to pick ("Not now" skips it)
 //  - results: score, Leaves line (25 per right answer; a Restart Quiz only pays the extra right answers),
 //    then one review page per missed question; a failed first quiz offers Restart Quiz or Restart Level,
 //    a failed second quiz goes back to the level start
 //  - the card fits the screen: 560 wide (860 on landscape), text shrinks to half before it would scroll
+import { Save } from '../game/save.js';
 const FONT = "'Fredoka One','Fredoka',system-ui,sans-serif";
 const INK = 'rgb(20,32,40)';
 const GREEN = 'rgb(40,200,70)', RED = 'rgb(235,60,60)';
 const OPTION_COLORS = [[140, 90, 235], [45, 140, 240], [255, 145, 40], [235, 80, 160]];
 const BADGES = ['A', 'B', 'C', 'D'];
+const GOLD = 'rgb(255,190,50)', GREY = 'rgb(95,105,125)';
+const MISSION_ICONS = { share: '💬', habitat: '🌱', watch: '🔍', cleanup: '🧹', save: '💡', volunteer: '🤝', speak: '✉️' };
 const PASS_SCORE = 4;                                       // GameConfig.QuizPassScore
 const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 const lighter = c => rgb(c.map(v => Math.round(v + (255 - v) * 0.22)));
@@ -35,7 +40,8 @@ const speech = {
 };
 
 export class Quiz {
-  constructor() {
+  constructor(reflections, missions) {
+    this.reflections = reflections; this.missions = missions;
     this.open = false;
     this.shade = el('div', 'position:fixed;inset:0;z-index:50;display:none;pointer-events:none');
     const m = this.main = el('div', `position:fixed;left:50%;top:50%;z-index:50;transform:translate(-50%,-50%);box-sizing:border-box;
@@ -44,7 +50,7 @@ export class Quiz {
       transition:border-color .15s`);
     // header with the progress dots on the right
     this.progressRow = el('div', 'position:relative;width:calc(100% - 8px);min-height:28px;display:flex;align-items:center');
-    this.progress = el('div', `flex:1;min-width:0;padding-right:128px;color:#fff;font:max(15px,calc(22px * var(--k)))/1.15 ${FONT};${STROKE(1, .8)};
+    this.progress = el('div', `flex:1;min-width:0;padding-right:128px;color:#fff;font:calc(max(15px,22px * var(--k)) * var(--tk,1))/1.15 ${FONT};${STROKE(1, .8)};
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis`);
     this.dotsEl = el('div', 'position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:7px');
     this.dots = [1, 2, 3, 4, 5].map(() => {
@@ -68,14 +74,14 @@ export class Quiz {
         border:3px solid ${INK};border-radius:14px;background:${rgb(c)};color:#fff;text-align:left;cursor:pointer;
         font:max(15px,calc(19px * var(--k)))/1.15 ${FONT};${STROKE(1, .65)};transition:transform .08s`);
       const badge = el('span', `position:absolute;left:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;box-sizing:border-box;
-        border:2.5px solid ${INK};border-radius:50%;background:#fff;color:${rgb(c)};font:17px/23px ${FONT};text-align:center;-webkit-text-stroke:0`, BADGES[i]);
+        border:2.5px solid ${INK};border-radius:50%;background:#fff;color:${INK};font:17px/23px ${FONT};text-align:center;-webkit-text-stroke:0`, BADGES[i]);
       const text = el('span', '');
       b.append(badge, text);
       b.onmouseenter = () => { if (b.dataset.active === '1') b.style.background = lighter(c); };
       b.onmouseleave = () => { if (b.dataset.active === '1') b.style.background = rgb(c); };
       b.onpointerdown = () => { if (b.dataset.active === '1') b.style.transform = 'scale(.96)'; };
       b.onpointerup = b.onpointerleave = () => { b.style.transform = ''; };
-      b.onclick = e => { e.currentTarget.blur(); this.choose(this.displayOptions[i]); };
+      b.onclick = e => { e.currentTarget.blur(); this.tap(i); };
       this.answersEl.appendChild(b);
       return { b, badge, text, color: c };
     });
@@ -99,6 +105,7 @@ export class Quiz {
       e.currentTarget.blur();
       if (speech.speaking) { speech.stop(); this.speak.textContent = '🔊'; return; }
       const parts = [this.qText.textContent];
+      if (this.thinking) parts.push(this.reflection.think);
       this.answers.forEach((a, i) => { if (a.b.style.display !== 'none' && a.text.textContent) parts.push(`${BADGES[i]}. ${a.text.textContent}`); });
       const ok = speech.speak(parts.join('. '), () => { this.speak.textContent = '🔊'; });
       this.speak.textContent = ok ? '⏹' : '🔇';
@@ -109,7 +116,7 @@ export class Quiz {
   // StartBiomeQuiz: attempt = { difficulty, questions, canRetry, retry, paidScore, leavesPerQuestion }
   start(attempt, onFinished) {
     this.attempt = attempt; this.onFinished = onFinished;
-    this.current = 1; this.score = 0; this.missed = []; this.pages = []; this.reviewIndex = 0; this.results = false;
+    this.current = 1; this.score = 0; this.rights = {}; this.reflection = this.missionList = null; this.stopThinking(); this.missed = []; this.pages = []; this.reviewIndex = 0; this.results = false;
     this.heading = `Modern City ${attempt.difficulty} Quiz`;
     this.open = true;
     this.main.style.display = 'flex';
@@ -117,7 +124,7 @@ export class Quiz {
     this.main.animate([{ transform: 'translate(-50%,-50%) scale(.6)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' });
   }
 
-  close() { speech.stop(); this.speak.textContent = '🔊'; this.open = false; this.attempt = null; this.main.style.display = 'none'; this.failRow.style.display = 'none'; }
+  close() { this.stopThinking(); this.reflection = this.missionList = null; speech.stop(); this.speak.textContent = '🔊'; this.open = false; this.attempt = null; this.main.style.display = 'none'; this.failRow.style.display = 'none'; }
 
   setDot(i, state) {
     const d = this.dots[i - 1];
@@ -163,6 +170,7 @@ export class Quiz {
     const q = this.attempt.questions[this.current - 1];
     const correct = option === q.correctIndex;
     if (correct) this.score++;
+    this.rights[q.stage] = correct;
     let selectedText, correctText;
     this.answers.forEach((a, i) => {
       const from = this.displayOptions[i], text = q.options[from - 1];
@@ -170,14 +178,14 @@ export class Quiz {
       if (sel) selectedText = text;
       if (right) correctText = text;
       a.b.dataset.active = '0'; a.b.style.transform = '';
-      a.text.textContent = (sel && right ? 'Your choice · Correct answer: ' : sel ? 'Your choice: ' : right ? 'Correct answer: ' : '') + text;
+      a.text.textContent = (sel && right ? '✅ ' : sel ? '❌ Your answer: ' : right ? '✅ Right answer: ' : '') + text;
       if (right) a.b.style.background = GREEN; else if (sel) a.b.style.background = RED; else a.b.style.display = 'none';
       a.badge.style.display = 'none'; a.b.style.paddingLeft = '12px';
     });
     if (!correct) this.missed.push({ n: this.current, question: q.question, selectedText: selectedText || 'No answer', correctText: correctText || 'Unavailable', explanation: q.explanation || 'Review this idea before continuing.' });
     this.setDot(this.current, correct ? 'right' : 'wrong');
     this.burst(correct);
-    this.setFeedback((correct ? '🎉 Correct! ' : '🤔 Not quite. ') + (q.explanation || ''), correct ? 'rgb(20,120,40)' : 'rgb(180,30,30)', correct ? 'rgb(225,255,225)' : 'rgb(255,228,228)');
+    this.setFeedback((correct ? '🎉 Correct!' : '🤔 Not quite.') + (q.explanation ? '\n💡 ' + q.explanation : ''), correct ? 'rgb(20,120,40)' : 'rgb(180,30,30)', correct ? 'rgb(225,255,225)' : 'rgb(255,228,228)');
     this.next.textContent = this.current < 5 ? 'Next Question' : 'See Results';
     this.next.style.display = 'block';
     this.fit();
@@ -192,17 +200,21 @@ export class Quiz {
     for (const x of this.answers) x.b.style.display = 'none';
     this.pages = []; this.reviewIndex = 0;
     if (this.failed) this.pages.push(a.canRetry
-      ? `You need at least ${PASS_SCORE} out of 5 to pass. Look over what you missed. Then restart the quiz with new questions, or restart the level.`
-      : `You need at least ${PASS_SCORE} out of 5 to pass. That was your second try, so look over what you missed, then you will replay this level from the start.`);
+      ? "Let's look at what you missed. Then you can try again! 💪"
+      : "Let's look at what you missed. Then you'll play this level again. 💪");
     const quizLeaves = Math.max(0, score - (a.paidScore || 0)) * a.leavesPerQuestion, taskLeaves = a.taskLeaves || 0;
     let leavesLine = a.paidScore != null
       ? `🍃 +${quizLeaves + taskLeaves} Leaves  ·  ${Math.max(0, score - a.paidScore)} more right than your first try`
-      : `🍃 +${quizLeaves + taskLeaves} Leaves  ·  Quiz ${score} × ${a.leavesPerQuestion} = ${quizLeaves}`;
+      : `🍃 +${quizLeaves + taskLeaves} Leaves  ·  Quiz +${quizLeaves}`;
     leavesLine += (taskLeaves > 0 ? `  ·  Eco tasks +${taskLeaves}` : '') + '\n\n';
     if (this.missed.length === 0) this.pages.push(leavesLine + 'Great work! You can continue when you are ready.');
-    else this.missed.forEach((m, i) => this.pages.push(`Missed idea ${i + 1}/${this.missed.length}\n\nQuestion ${m.n}: ${m.question}\n\nYour answer: ${m.selectedText}\nCorrect answer: ${m.correctText}\n\n${m.explanation}`));
+    else {
+      if (!this.failed) this.pages.push(this.missed.length === 1 ? "Great work! Let's look at the one you missed." : "Great work! Let's look at what you missed.");
+      // one short card per missed question: the question, the right answer and why
+      this.missed.forEach((m, i) => this.pages.push({ progress: `💡 Remember this · ${i + 1} of ${this.missed.length}`, title: m.question, text: `✅ ${m.correctText}\n\n💡 ${m.explanation}` }));
+    }
     if (this.missed.length > 0) this.pages[0] = leavesLine + this.pages[0];
-    this.setFeedback(this.pages[0], INK, 'rgb(255,252,235)');
+    this.showPage(this.pages[0]);
     if (!this.failed) this.burst(true);
     this.next.textContent = this.pages.length > 1 ? 'Next Review' : this.finishText();
     this.next.style.display = 'block';
@@ -211,22 +223,108 @@ export class Quiz {
     this.fit();
   }
 
-  finishText() { return this.failed ? 'Restart Level' : 'Finish'; }
+  finishText() { return this.failed ? 'Restart Level' : this.reflectionFor() || this.missionsFor() ? 'Next' : 'Finish'; }
+  showPage(page) {
+    if (page.title) { this.progress.textContent = page.progress; this.qText.textContent = page.title; }
+    this.setFeedback(page.text || page, INK, 'rgb(255,252,235)');
+    this.fit();
+  }
+
+  // ---------- after a passed quiz: the reflection, then a real-life mission ----------
+  reflectionFor() { return this.failed || !this.attempt ? null : this.reflections?.Questions?.ModernCity?.[this.attempt.difficulty]; }
+  missionsFor() {
+    const m = this.missions;
+    if (!m || this.failed || !this.attempt || this.missionOffered || Save.get('realMission', null)) return null;
+    return m.Sets.ModernCity[this.attempt.difficulty].map(id => ({ id, ...m.Missions[id] }));
+  }
+  shuffled(list) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  setChoices(texts, icons) {
+    this.answers.forEach((a, i) => {
+      a.text.textContent = texts[i]; a.badge.textContent = icons ? icons[i] : BADGES[i]; a.badge.style.display = '';
+      Object.assign(a.b.style, { background: rgb(a.color), display: 'block', paddingLeft: '46px', transform: '' }); a.b.dataset.active = '1';
+    });
+  }
+  keepChoice(i) { this.answers.forEach((a, k) => { a.b.dataset.active = '0'; if (k !== i) a.b.style.display = 'none'; }); }
+  stopThinking() { clearInterval(this.thinkTimer); this.thinking = false; this.next.disabled = false; this.next.style.background = GOLD; this.answers.forEach((a, i) => { a.badge.textContent = BADGES[i]; }); }
+
+  showReflection(entry) {
+    speech.stop(); this.speak.textContent = '🔊';
+    this.reflection = entry; this.picked = false;
+    this.order = this.shuffled(entry.choices);
+    this.progress.textContent = `💭 Reflection · 🏙 ${this.heading.replace(/ Quiz$/, '')}`;
+    this.qText.textContent = entry.question;
+    for (const a of this.answers) a.b.style.display = 'none';
+    let left = this.reflections.ThinkSeconds;
+    this.thinking = true;                                   // players must stop and think before the choices appear
+    this.setFeedback(`🤔 ${this.reflections.ThinkTitle}\n${entry.think}`, '#fff');
+    this.next.style.background = GREY; this.next.disabled = true; this.next.textContent = `⏳ ${left}`; this.next.style.display = 'block';
+    this.thinkTimer = setInterval(() => {
+      if (--left > 0) { this.next.textContent = `⏳ ${left}`; return; }
+      this.stopThinking();
+      this.setChoices(this.order.map(c => c[0]));
+      this.setFeedback(this.reflections.Hint, '#fff');
+      this.next.style.display = 'none';
+      this.main.scrollTop = 0; this.fit();
+    }, 1000);
+    this.main.scrollTop = 0; this.fit();
+  }
+
+  showMissions(list) {
+    speech.stop(); this.speak.textContent = '🔊';
+    this.missionOffered = true; this.picked = false; this.reflection = null;
+    this.missionList = this.shuffled(list);
+    this.progress.textContent = this.missions.Header;
+    this.qText.textContent = this.missions.Question;
+    this.setChoices(this.missionList.map(m => m.text), this.missionList.map(m => MISSION_ICONS[m.kind] || '🌿'));
+    this.setFeedback(this.missions.Hint, '#fff');
+    this.next.textContent = this.missions.Skip; this.next.style.background = GREY; this.next.style.display = 'block';
+    this.main.scrollTop = 0; this.fit();
+  }
+
+  tap(i) {
+    if (!this.reflection && !this.missionList) { this.choose(this.displayOptions[i]); return; }
+    if (this.thinking || this.picked) return;
+    this.picked = true;
+    speech.stop(); this.speak.textContent = '🔊';
+    this.keepChoice(i);
+    this.burst(true);
+    if (this.missionList) {
+      const m = this.missionList[i];
+      Save.set('realMission', { id: m.id, at: Date.now() });
+      this.setFeedback(`🌍 ${m.how}\n${this.missions.Saved}`, 'rgb(20,120,40)', 'rgb(225,255,225)');
+      this.next.textContent = 'Finish'; this.next.style.background = GOLD;
+    } else {
+      const course = 'ModernCity_' + this.attempt.difficulty, all = Save.get('reflections', {}), mine = all[course] = all[course] || {};
+      mine[this.order[i][0]] = (mine[this.order[i][0]] || 0) + 1;
+      Save.set('reflections', all);
+      this.setFeedback(`🌿 ${this.order[i][1]}`, 'rgb(20,120,40)', 'rgb(225,255,225)');
+      this.next.textContent = this.missionsFor() ? 'Next' : 'Finish'; this.next.style.display = 'block';
+    }
+    this.fit();
+  }
+
+  afterResults() {
+    const entry = !this.reflection && !this.missionList && this.reflectionFor();
+    if (entry) { this.showReflection(entry); return; }
+    const list = !this.missionList && this.missionsFor();
+    if (list) { this.showMissions(list); return; }
+    this.finishWith(undefined);
+  }
   showFailChoice() { this.failRow.style.display = 'flex'; this.next.style.display = 'none'; this.fit(); }
 
   nextQuestion() {
-    if (!this.attempt || !this.answered) return;
+    if (!this.attempt || !this.answered || this.thinking) return;
     if (this.results) {
       if (this.reviewIndex < this.pages.length - 1) {
         this.reviewIndex++;
         this.main.scrollTop = 0;
-        this.setFeedback(this.pages[this.reviewIndex], INK, 'rgb(255,252,235)');
+        this.showPage(this.pages[this.reviewIndex]);
         this.next.textContent = this.reviewIndex < this.pages.length - 1 ? 'Next Review' : this.finishText();
         if (this.failed && this.attempt.canRetry && this.reviewIndex >= this.pages.length - 1) this.showFailChoice();
         this.fit();
         return;
       }
-      this.finishWith(undefined);
+      this.afterResults();
     } else if (this.current < 5) { this.current++; this.showQuestion(); }
     else this.showResults();
   }
@@ -270,10 +368,16 @@ export class Quiz {
     const grid = width - 28 >= 460;
     this.answersEl.style.gridTemplateColumns = grid ? '1fr 1fr' : '1fr';
     this.answersEl.style.gridAutoRows = grid ? '1fr' : 'auto';    // every tile the same height
+    // the progress dots belong to the questions; the other pages need the whole line for their title
+    const dots = (width < 420 ? /^Q\d/ : /^(?!💡|💭|🌍)/u).test(this.progress.textContent);
+    this.dotsEl.style.display = dots ? 'flex' : 'none'; this.dotsEl.style.gap = width < 420 ? '3px' : '7px'; for (const d of this.dots) d.style.width = d.style.height = width < 420 ? '14px' : '18px'; this.progress.style.paddingRight = dots ? this.dotsEl.offsetWidth + 8 + 'px' : '0';
     let k = 1;
     m.style.setProperty('--k', k);
     while (m.scrollHeight > height + 1 && k > 0.5 + 1e-3) { k = Math.max(0.5, k - 0.08); m.style.setProperty('--k', k); }
     if (m.scrollHeight > height + 1) height = Math.max(height, Math.min(vh - 12, m.scrollHeight));
     m.style.maxHeight = height + 'px';
+    // a long title shrinks a little on phones instead of ending in '...'
+    let tk = 1; this.progress.style.setProperty('--tk', tk);
+    while (this.progress.scrollWidth > this.progress.clientWidth && tk > 0.55) { tk -= 0.05; this.progress.style.setProperty('--tk', tk); }
   }
 }

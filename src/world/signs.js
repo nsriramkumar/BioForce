@@ -43,6 +43,24 @@ function fitSize(text, font, w, h, wrap, max = 100) {
   return lo;
 }
 
+// ---------- readable text: an outline only where it helps ----------
+// A thick outline drawn over the letters makes them a dark blob (Roblox had this on the eco signs, fixed 2026-12-25).
+// So: an outline never has the letters' own colour, stays thin next to the letters, and on a sign with its own
+// background it becomes the sign's border. Letters too close to their background get a thin dark or light outline.
+const lum = h => { const f = i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(0) + 0.7152 * f(2) + 0.0722 * f(4); };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const DARK = '1c1830', LIGHT = 'ffffff';
+const hasBox = n => n.bt < 0.5;
+const borderOf = n => n.sk && (n.sk[3] === 'Border' || (n.t !== undefined && hasBox(n))) ? n.sk : null;
+function outlineOf(n, size, bg) {
+  const thin = Math.max(1, size / 16);
+  const own = n.sk && !borderOf(n) ? [n.sk[0], Math.min(n.sk[1], size * 0.09), 1 - n.sk[2]] : n.st && n.st[1] < 1 ? [n.st[0], thin, 1 - n.st[1]] : null;
+  if (own && contrast(n.tc, own[0]) >= 2.5) return own;
+  if (bg && contrast(n.tc, bg) < 3) return [contrast(n.tc, DARK) > contrast(n.tc, LIGHT) ? DARK : LIGHT, thin, 0.9];
+  return null;
+}
+
 // ---------- canvas drawing of one GuiObject tree ----------
 function rect(parent, n) {
   const w = parent.w * n.s[0] + n.s[1], h = parent.h * n.s[2] + n.s[3];
@@ -53,12 +71,13 @@ function roundRect(ctx, r, rad) {
   ctx.beginPath();
   ctx.roundRect ? ctx.roundRect(r.x, r.y, r.w, r.h, rad) : ctx.rect(r.x, r.y, r.w, r.h);
 }
-function drawNode(ctx, n, parent, texts) {
+function drawNode(ctx, n, parent, texts, bg = null) {
   if (n.hid) return;
-  const r = rect(parent, n);
+  if (hasBox(n)) bg = n.bg;
+  const r = rect(parent, n), edge = borderOf(n);
   const rad = n.cr ? Math.min(r.w, r.h) * n.cr[0] + n.cr[1] : 0;
   if (n.bt < 1) { ctx.fillStyle = rgb(n.bg, 1 - n.bt); roundRect(ctx, r, rad); ctx.fill(); }
-  if (n.sk && n.sk[3] === 'Border') { ctx.strokeStyle = rgb(n.sk[0], 1 - n.sk[2]); ctx.lineWidth = n.sk[1]; roundRect(ctx, r, rad); ctx.stroke(); }
+  if (edge) { ctx.strokeStyle = rgb(edge[0], 1 - edge[2]); ctx.lineWidth = edge[1]; roundRect(ctx, r, rad); ctx.stroke(); }
   if (n.t !== undefined) {
     const text = n.t === '%T' ? texts.shift() ?? '' : n.t;
     const pd = n.pd || [0, 0, 0, 0];
@@ -74,38 +93,39 @@ function drawNode(ctx, n, parent, texts) {
     const x = n.xa === 'Left' ? box.x : n.xa === 'Right' ? box.x + box.w : box.x + box.w / 2;
     for (const line of lines) {
       const cy = y + lh / 2;
-      const stroke = n.sk && n.sk[3] !== 'Border' ? [n.sk[0], n.sk[1], 1 - n.sk[2]] : n.st && n.st[1] < 1 ? [n.st[0], Math.max(1, size / 14), 1 - n.st[1]] : null;
+      const stroke = outlineOf(n, size, bg);
       if (stroke) { ctx.lineJoin = 'round'; ctx.strokeStyle = rgb(stroke[0], stroke[2]); ctx.lineWidth = stroke[1] * 2; ctx.strokeText(line, x, cy); }
       ctx.fillStyle = rgb(n.tc, 1 - n.tt);
       ctx.fillText(line, x, cy);
       y += lh;
     }
   }
-  for (const k of n.k || []) drawNode(ctx, k, r, texts);
+  for (const k of n.k || []) drawNode(ctx, k, r, texts, bg);
 }
 
 // ---------- DOM (BillboardGui) version of one GuiObject tree ----------
-function domNode(n, parent, texts) {
-  const r = rect(parent, n);
+function domNode(n, parent, texts, bg = null) {
+  if (hasBox(n)) bg = n.bg;
+  const r = rect(parent, n), edge = borderOf(n);
   const d = document.createElement('div');
   const rad = n.cr ? Math.min(r.w, r.h) * n.cr[0] + n.cr[1] : 0;
   d.style.cssText = `position:absolute;left:${r.x - parent.x}px;top:${r.y - parent.y}px;width:${r.w}px;height:${r.h}px;box-sizing:border-box;border-radius:${rad}px;` +
     (n.bt < 1 ? `background:${rgb(n.bg, 1 - n.bt)};` : '') + (n.hid ? 'display:none;' : '') +
-    (n.sk && n.sk[3] === 'Border' ? `border:${n.sk[1]}px solid ${rgb(n.sk[0], 1 - n.sk[2])};` : '');
+    (edge ? `border:${edge[1]}px solid ${rgb(edge[0], 1 - edge[2])};` : '');
   if (n.t !== undefined) {
     const text = n.t === '%T' ? texts.shift() ?? '' : n.t;
     const pd = n.pd || [0, 0, 0, 0];
     const bw = r.w - pd[0] - pd[1], bh = r.h - pd[2] - pd[3];
     const size = n.sc ? fitSize(text, n.f, bw, bh, n.wr, n.tmax || 100) : n.ts;
     const [weight, family] = FONTS[n.f] || [700, 'system-ui'];
-    const stroke = n.sk && n.sk[3] !== 'Border' ? `-webkit-text-stroke:${n.sk[1] * 2}px ${rgb(n.sk[0], 1 - n.sk[2])};paint-order:stroke fill;`
-      : n.st && n.st[1] < 1 ? `-webkit-text-stroke:${Math.max(1, size / 14) * 2}px ${rgb(n.st[0], 1 - n.st[1])};paint-order:stroke fill;` : '';
+    const o = outlineOf(n, size, bg);
+    const stroke = o ? `-webkit-text-stroke:${o[1] * 2}px ${rgb(o[0], o[2])};paint-order:stroke fill;` : '';
     d.style.cssText += `display:flex;flex-direction:column;justify-content:${n.ya === 'Top' ? 'flex-start' : n.ya === 'Bottom' ? 'flex-end' : 'center'};` +
       `text-align:${(n.xa || 'Center').toLowerCase()};padding:${pd[2]}px ${pd[1]}px ${pd[3]}px ${pd[0]}px;color:${rgb(n.tc, 1 - n.tt)};` +
       `font:${weight} ${size}px ${family},system-ui,sans-serif;line-height:1;white-space:${n.wr || n.sc ? 'pre-wrap' : 'pre'};overflow:visible;${stroke}`;
     d.textContent = text;
   }
-  for (const k of n.k || []) d.appendChild(domNode(k, r, texts));
+  for (const k of n.k || []) d.appendChild(domNode(k, r, texts, bg));
   return d;
 }
 

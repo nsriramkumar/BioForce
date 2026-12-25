@@ -430,3 +430,21 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
 - Avatars: Common 500, Rare 650, Epic 800, Legendary 1000, Mythical 1150. Mystery Avatar Crate 250.
 - Trails: Forest + River 350, Meadow + City 500, Bat 650, Insect/Fox/Bot 800. Mystery Trail Crate 150.
 - Trail crate line now names the top trail price instead of "100-Leaf trails".
+
+## 2026-12-25: Leaves (matches Roblox) and the public impact page
+- Everything in the shop costs 25 more; troll and size items stayed the same. Extended Trails pay 25 / 45 / 65.
+- impact/ is the public impact page, built by BioForce_Analytics/make_public_page.py. Totals only.
+
+## 2026-12-25: City brought in line with the Roblox game
+- Courses rebuilt from today's Roblox place (tools/studio/export_courses.lua → tools/read_studio_export.py → tools/build_course.py):
+  platform lengths per stage, side routes, new pads, moved parts. Sliding platforms now carry the player.
+- Learning: "Quick guess!" (3 questions) before a level that is new, story line on the start card, +1 Leaf for reading a lesson,
+  longer right/wrong explanations, "Remember this" cards, 10-second thinking pause in the reflection, real-life mission + "How did it go?" on a later visit.
+- Help for new players: glowing arc and NEXT marker (until 3 courses are finished), help card after 10 and 25 falls,
+  "Go on from stage N", and Big / Smaller / Tiny platforms on the level buttons.
+- Phones: long quiz titles shrink instead of being cut off.
+- Tested with tools/qa_bot.js: Easy, Medium and Hard up to the quiz, passed and failed quiz, phone size.
+- Phones play sideways only: `src/ui/landscape.js` shows "Turn your phone sideways" on an upright phone and, where the
+  browser allows it (Android), PLAY goes full screen and turns the picture by itself. Tablets and computers are left alone.
+- Readable text: signs never get an outline in the letters' own colour or a thick one (`outlineOf` in `src/world/signs.js`);
+  quiz badges are dark on white; the blue, green and pink buttons are a little darker behind white words.
