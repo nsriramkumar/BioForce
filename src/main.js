@@ -38,8 +38,10 @@ import { Save, Wallet } from './game/save.js';
 import { CourseGuide } from './course/guide.js';
 import { ChoiceCard } from './ui/choiceCard.js';
 import { keepLandscape } from './ui/landscape.js';
+import { keepReadable } from './ui/readable.js';
 
 keepLandscape();   // phones play sideways only
+keepReadable();    // letters that stand out from the colour behind them
 
 const loading = document.getElementById('loading');
 const bar = document.getElementById('loadbar');
@@ -245,7 +247,7 @@ function askMission() {
     const log = Save.get('missionAnswers', []); log.push({ id: dueMission.id, answer: key, reason, at: Date.now() }); Save.set('missionAnswers', log.slice(-50));
     if (!keep) Save.set('realMission', null);
   };
-  const colors = { done: 'rgb(40,150,80)', started: 'rgb(28,108,205)', notyet: 'rgb(214,106,10)' };
+  const colors = { done: 'rgb(20,130,56)', started: 'rgb(24,108,214)', notyet: 'rgb(196,84,0)' };
   missionCard.ask({
     header: M.Header, question: F.question.replace('%s', mission.text), note: F.note, skip: 'Skip', onSkip: () => { answer('skipped', undefined, true); missionCard.close(); },
     options: F.options.map(o => ({ text: o.text, icon: o.icon, color: colors[o.key] })),

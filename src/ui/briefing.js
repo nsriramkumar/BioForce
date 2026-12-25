@@ -30,14 +30,14 @@ export class Briefing {
     this.header.append(this.kicker, this.title);
     this.body = el('div', 'margin:8px 10px 0 12px;display:flex;flex-direction:column;gap:7px;overflow:hidden auto;scrollbar-width:thin');
     // who lives here and what is wrong (LevelBriefings.story), above the three steps
-    this.story = el('div', `background:rgb(255,232,176);border-radius:12px;margin-right:7px;padding:8px 10px;color:${INK};font:700 max(15px,calc(19px * var(--k)))/1.2 ${GOTHAM}`);
+    this.story = el('div', `background:rgb(255,232,176);border-radius:12px;margin-right:7px;padding:8px 10px;color:${INK};font:700 max(var(--m,15px),calc(19px * var(--k)))/1.2 ${GOTHAM}`);
     this.body.appendChild(this.story);
     this.rows = ROW_COLORS.map((bg, i) => {
       const row = el('div', `position:relative;background:${bg};border-radius:12px;margin-right:7px;padding:7px 10px 9px 42px`);
       const marker = el('div', `position:absolute;left:9px;top:9px;width:24px;height:24px;border-radius:8px;background:${ACCENT[0]};color:#fff;
         font:16px/24px ${FONT};text-align:center`, String(i + 1));
-      const heading = el('div', `color:${INK};font:700 max(15px,calc(20px * var(--k)))/1.15 ${GOTHAM}`);
-      const detail = el('div', `margin-top:2px;color:rgb(44,41,58);font:500 max(15px,calc(18px * var(--k)))/1.15 ${GOTHAM}`);
+      const heading = el('div', `color:${INK};font:700 max(var(--m,15px),calc(20px * var(--k)))/1.15 ${GOTHAM}`);
+      const detail = el('div', `margin-top:2px;color:rgb(44,41,58);font:500 max(var(--m,15px),calc(18px * var(--k)))/1.15 ${GOTHAM}`);
       row.append(marker, heading, detail);
       this.body.appendChild(row);
       return { row, heading, detail };
@@ -79,11 +79,18 @@ export class Briefing {
     this.header.style.height = headerH + 'px';
     Object.assign(this.kicker.style, { top: (compact ? 14 : 12) + 'px', textAlign: compact ? 'right' : 'left' });
     Object.assign(this.title.style, { top: (compact ? 8 : 37) + 'px', fontSize: (compact ? 24 : 31) + 'px' });
-    this.body.style.gap = (compact ? 4 : 7) + 'px';
-    for (const r of this.rows) r.row.style.paddingBottom = (compact ? 5 : 9) + 'px';
+    // phones: the three steps side by side, so the whole card fits without scrolling
+    Object.assign(this.body.style, { gap: (compact ? 5 : 7) + 'px', display: compact ? 'grid' : 'flex', gridTemplateColumns: 'repeat(3,1fr)' });
+    this.story.style.gridColumn = '1 / -1'; this.story.style.padding = compact ? '5px 10px' : '8px 10px';
+    this.panel.style.setProperty('--m', vh < 300 ? '12.5px' : '15px');
+    for (const r of this.rows) {
+      Object.assign(r.row.style, { padding: compact ? '6px 8px 6px 10px' : '7px 10px 9px 42px', marginRight: compact ? '0' : '7px' });
+      Object.assign(r.heading.style, { paddingLeft: compact ? '30px' : '0', minHeight: compact ? '26px' : '0' });
+    }
+    this.story.style.marginRight = compact ? '0' : '7px';
     Object.assign(this.start.style, { height: (compact ? 42 : 44) + 'px', marginTop: compact ? '6px' : '12px' });
-    this.panel.style.maxWidth = (compact ? 720 : 565) + 'px';
-    const room = Math.min(480, Math.max(1, vh - 24));
+    this.panel.style.maxWidth = (compact ? 900 : 565) + 'px';
+    const room = Math.min(480, Math.max(1, vh - (compact ? 12 : 24)));
     const bodyRoom = room - headerH - footerH - 8;
     let k = 1;
     this.panel.style.setProperty('--k', k);

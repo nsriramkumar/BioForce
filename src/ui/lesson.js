@@ -37,8 +37,7 @@ export class StageLesson {
       pointer-events:auto;flex-direction:column;align-items:center;gap:8px;--k:1`);
     const ribbonRow = el('div', 'position:relative;width:230px;height:36px;flex:none');
     this.ribbon = el('div', `width:230px;height:36px;box-sizing:border-box;border:3px solid ${INK};border-radius:18px;background:rgb(255,170,40);
-      color:#fff;font:max(15px,calc(18px * var(--k))) ${FONT};display:flex;align-items:center;justify-content:center;white-space:nowrap;
-      -webkit-text-stroke:.8px ${INK};paint-order:stroke fill`);
+      color:${INK};font:max(15px,calc(18px * var(--k))) ${FONT};display:flex;align-items:center;justify-content:center;white-space:nowrap`);
     this.speak = el('button', `position:absolute;left:240px;top:0;width:36px;height:36px;border-radius:50%;border:2.5px solid rgb(18,32,40);
       background:rgb(255,214,90);font-size:17px;line-height:1;padding:0;cursor:pointer`, '🔊');
     this.speak.setAttribute('aria-label', 'Read aloud');
@@ -47,8 +46,8 @@ export class StageLesson {
     this.fact = el('div', `width:100%;text-align:left;color:rgb(55,50,75);font:500 max(15px,calc(21px * var(--k)))/1.15 'Gotham',system-ui,sans-serif`);
     this.hint = el('div', `width:100%;text-align:center;color:rgb(130,80,200);font:max(15px,calc(16px * var(--k)))/1.15 ${FONT}`,
       '⭐ Remember this — it\'s on the end-of-level quiz!');
-    this.ok = el('button', `width:calc(100% - 8px);min-height:48px;flex:none;border:3px solid ${INK};border-radius:14px;background:rgb(70,190,95);
-      color:#fff;font:max(15px,calc(22px * var(--k))) ${FONT};-webkit-text-stroke:.8px ${INK};paint-order:stroke fill;cursor:pointer`, '✅ Got it!');
+    this.ok = el('button', `width:calc(100% - 8px);min-height:48px;flex:none;border:3px solid ${INK};border-radius:14px;background:rgb(20,130,56);
+      color:#fff;font:max(15px,calc(22px * var(--k))) ${FONT};cursor:pointer`, '✅ Got it!');
     card.append(ribbonRow, this.title, this.fact, this.hint, this.ok);
     document.body.appendChild(card);
 
@@ -99,14 +98,16 @@ export class StageLesson {
     c.style.width = width + 'px';
     c.style.height = 'auto';
     c.style.maxHeight = 'none';
+    c.style.padding = vh < 300 ? '3px 14px' : '10px 16px'; c.style.gap = vh < 300 ? '3px' : '8px'; this.ok.style.minHeight = vh < 300 ? '42px' : '48px';
     let k = 1;
     c.style.setProperty('--k', k);
-    while (c.scrollHeight > height + 1 && k > 0.5 + 1e-3) {
+    const edge = c.offsetHeight - c.clientHeight;          // the card's own border
+    while (c.scrollHeight + edge > height && k > 0.5 + 1e-3) {
       k = Math.max(0.5, k - 0.08);
       c.style.setProperty('--k', k);
     }
     // fully shrunk and still too tall: use the screen margins too (almost the whole height), then scroll
-    if (c.scrollHeight > height + 1) height = Math.max(height, Math.min(vh - 12, c.scrollHeight));
+    if (c.scrollHeight + edge > height) height = Math.max(height, Math.min(vh - 8, c.scrollHeight + edge));
     c.style.maxHeight = height + 'px';
   }
 }

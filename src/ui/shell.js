@@ -17,10 +17,10 @@ const stroke = (px, c = INK) => `-webkit-text-stroke:${px}px ${c};paint-order:st
 const stopKeys = node => { for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'keydown']) node.addEventListener(ev, e => e.stopPropagation()); };
 
 const BIOMES = [
-  { key: 'Forest', icon: '🌲', name: 'FOREST', color: [60, 170, 90], motto: 'Save trees & wild animals' },
-  { key: 'ModernCity', icon: '🏙', name: 'CITY', color: [80, 140, 230], motto: 'Wildlife-friendly city' },
-  { key: 'Water', icon: '💧', name: 'WATER', color: [40, 180, 210], motto: 'Clean rivers & ponds' },
-  { key: 'Grasslands', icon: '🌾', name: 'GRASSLANDS', color: [230, 180, 60], motto: 'Meadows & wildfires' },
+  { key: 'Forest', icon: '🌲', name: 'FOREST', color: [36, 132, 68], motto: 'Save trees & wild animals' },
+  { key: 'ModernCity', icon: '🏙', name: 'CITY', color: [44, 104, 200], motto: 'Wildlife-friendly city' },
+  { key: 'Water', icon: '💧', name: 'WATER', color: [12, 118, 150], motto: 'Clean rivers & ponds' },
+  { key: 'Grasslands', icon: '🌾', name: 'GRASSLANDS', color: [164, 100, 10], motto: 'Meadows & wildfires' },
 ];
 
 // "COMING SOON" construction tape for the biomes that are not on the web yet: two yellow-and-black
@@ -28,12 +28,13 @@ const BIOMES = [
 function comingSoon(fontPx, back = '30%', front = '55%') {
   const wrap = el('div', 'position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;background:rgba(30,30,30,.35)');
   const tape = (angle, top, words) => {
-    const t = el('div', `position:absolute;left:-30%;width:160%;top:${top};height:${Math.round(fontPx * 1.9)}px;transform:translateY(-50%) rotate(${angle}deg);
+    const t = el('div', `position:absolute;left:-30%;width:160%;top:${top};height:1.9em;font-size:${fontPx}px;transform:translateY(-50%) rotate(${angle}deg);
       background:repeating-linear-gradient(45deg,rgb(255,204,0) 0 14px,rgb(25,25,25) 14px 28px);
       border-top:2px solid rgb(25,25,25);border-bottom:2px solid rgb(25,25,25);box-shadow:0 3px 8px rgba(0,0,0,.45);
       display:flex;align-items:center;justify-content:center`);
-    if (words) t.appendChild(el('div', `background:rgb(255,204,0);color:rgb(25,25,25);padding:0 10px;font-size:${fontPx}px;
-      line-height:${Math.round(fontPx * 1.35)}px;letter-spacing:1px;white-space:nowrap;border:2px solid rgb(25,25,25);border-radius:4px`, '🚧 COMING SOON 🚧'));
+    if (words) t.appendChild(el('div', `background:rgb(255,204,0);color:rgb(25,25,25);padding:0 10px;font-size:1em;
+      line-height:1.35;letter-spacing:1px;white-space:nowrap;border:2px solid rgb(25,25,25);border-radius:4px`, '🚧 COMING SOON 🚧'));
+    t.className = 'tape';
     wrap.appendChild(t);
   };
   tape(14, back, false);
@@ -78,7 +79,7 @@ export class Splash {
       background:linear-gradient(110deg,transparent 45%,rgba(255,255,255,.8) 50%,transparent 55%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text`, logoText);
     this.logoHolder.appendChild(this.glint);
     this.ribbon = el('div', `position:absolute;left:250px;top:192px;width:300px;height:46px;border-radius:23px;border:4px solid ${INK};box-sizing:border-box;
-      background:linear-gradient(rgb(255,226,120),rgb(245,160,40));display:flex;align-items:center;justify-content:center;font-size:30px;${stroke(3)};
+      background:linear-gradient(rgb(255,226,120),rgb(245,160,40));display:flex;align-items:center;justify-content:center;font-size:30px;color:${INK};
       transform:scale(0);transition:transform .6s cubic-bezier(.34,1.56,.64,1)`, 'A NEW HOPE');
     col.appendChild(this.ribbon);
     this.tag = el('div', `position:absolute;left:0;right:0;top:250px;height:32px;text-align:center;font-size:24px;${stroke(3)};opacity:0;transition:opacity .6s`,
@@ -92,10 +93,10 @@ export class Splash {
         background:linear-gradient(${rgb(...b.color)},${rgb(...b.color.map(v => Math.round(v * 150 / 255)))});transform:scale(0);transition:transform .5s cubic-bezier(.34,1.56,.64,1)`);
       const ic = el('div', 'position:absolute;left:0;right:0;top:2px;height:56px;text-align:center;font-size:48px;line-height:56px', b.icon);
       c.appendChild(ic);
-      c.appendChild(el('div', `position:absolute;left:0;right:0;top:56px;height:30px;text-align:center;font-size:22px;line-height:30px;${stroke(2.5)}`, b.name));
-      c.appendChild(el('div', `position:absolute;left:6px;right:6px;top:84px;height:18px;text-align:center;font:700 14px/18px ${GOTHAM};${stroke(2)};white-space:nowrap`, b.motto));
-      if (b.key === 'ModernCity') c.appendChild(el('div', `position:absolute;right:-12px;top:-14px;width:60px;height:24px;border-radius:12px;background:rgb(18,122,58);
-        border:2.5px solid ${INK};box-sizing:border-box;font-size:14px;line-height:19px;text-align:center`, '✅ PLAY'));
+      c.appendChild(el('div', `position:absolute;left:0;right:0;top:56px;height:30px;text-align:center;font-size:22px;line-height:30px`, b.name));
+      c.appendChild(el('div', `position:absolute;left:6px;right:6px;top:86px;height:40px;text-align:center;font:700 16px/19px ${GOTHAM}`, b.motto));
+      if (b.key === 'ModernCity') c.appendChild(el('div', `position:absolute;right:-12px;top:-14px;padding:0 7px;white-space:nowrap;height:24px;border-radius:12px;background:rgb(18,122,58);
+        border:2.5px solid ${INK};box-sizing:border-box;font-size:14px;line-height:19px;text-align:center`, '✅ PLAY')).className = 'play';
       else { c.style.overflow = 'hidden'; c.appendChild(comingSoon(11, '10%', '23%')); }
       this.cards.appendChild(c);
       return { c, ic };
@@ -110,13 +111,13 @@ export class Splash {
     col.appendChild(this.book);
     // PLAY
     this.play = el('button', `position:absolute;left:240px;top:516px;width:320px;height:88px;border-radius:26px;border:5px solid ${INK};box-sizing:border-box;cursor:pointer;
-      background:linear-gradient(rgb(140,250,140),rgb(30,160,70));padding:0;transform:scale(0);font-family:${FONT}`);
+      background:linear-gradient(rgb(150,245,130),rgb(70,205,95));padding:0;transform:scale(0);font-family:${FONT}`);
     this.play.innerHTML = `<div style="position:absolute;left:12px;right:12px;top:6px;height:36%;border-radius:16px;background:rgba(255,255,255,.35)"></div>
-      <div style="position:relative;font-size:46px;color:#fff;${stroke(4)}">▶  PLAY</div>`;
+      <div style="position:relative;font-size:46px;color:${INK}">▶  PLAY</div>`;
     this.play.onpointerenter = () => { this.hover = 1; }; this.play.onpointerleave = () => { this.hover = 0; };
     col.appendChild(this.play);
     // "🎒 Ages 8–18" pill (the live "explorers online" pill needs Roblox's servers, so it is left out)
-    this.ages = el('div', `position:absolute;right:16px;top:14px;height:40px;padding:0 16px;border-radius:20px;background:rgba(200,110,30,.9);border:3px solid ${INK};
+    this.ages = el('div', `position:absolute;right:16px;top:14px;height:40px;padding:0 16px;border-radius:20px;background:rgb(176,84,12);border:3px solid ${INK};
       box-sizing:border-box;font-size:22px;line-height:34px;white-space:nowrap;z-index:6`, '🎒 Ages 8–18  •  Learn • Play • Protect');
     gui.appendChild(this.ages);
     // fact ticker
@@ -149,7 +150,7 @@ export class Splash {
 
   // refit / compactLayout: phones (under 520 px tall) keep the logo, ribbon, cards and PLAY only, drawn bigger
   layout() {
-    const w = innerWidth, h = innerHeight, compact = h < 520, portrait = !compact && h > w * 1.25;
+    const w = innerWidth, h = innerHeight, compact = h < 690 && w > h, portrait = !compact && h > w * 1.25;
     for (const n of [this.tag, this.book, this.ticker, this.col.children[0]]) n.style.display = compact ? 'none' : '';
     this.ages.style.display = w - 32 > 520 + 200 ? '' : 'none';
     this.logoTop = compact ? 0 : 40;
@@ -161,7 +162,14 @@ export class Splash {
     this.cards.style.width = (compact ? 1010 : 760) + 'px';
     this.cards.style.left = (compact ? -105 : 20) + 'px';
     const cw = compact ? 240 : portrait ? 370 : 176, ch = compact ? 172 : portrait ? 150 : 140;
-    this.cardList.forEach(({ c }) => { c.style.width = cw + 'px'; c.style.height = ch + 'px'; });
+    this.cardList.forEach(({ c }) => {
+      c.style.width = cw + 'px'; c.style.height = ch + 'px';
+      // [top, height, font size] of the icon, the name and the motto: bigger on phones, where the whole screen is drawn smaller
+      const rows = compact ? [[0, 52, 44], [50, 40, 34], [92, 62, 26]] : portrait ? [[2, 56, 48], [58, 34, 30], [96, 48, 21]] : [[2, 52, 44], [54, 30, 22], [86, 40, 16]];
+      rows.forEach(([top, height, size], i) => Object.assign(c.children[i].style, { top: top + 'px', height: height + 'px', fontSize: size + 'px', lineHeight: (i < 2 ? height + 'px' : '1.12') }));
+      c.querySelectorAll('.tape').forEach((t, i) => { t.style.fontSize = compact ? '20px' : portrait ? '17px' : '13px'; if (i) t.style.top = compact ? '9%' : '17%'; });
+      const play = c.querySelector('.play'); if (play) { play.style.transformOrigin = '100% 0'; play.style.transform = `scale(${compact ? 1.7 : portrait ? 1.5 : 1})`; }
+    });
     this.tag.style.fontSize = portrait ? '30px' : '24px';
     this.tag.style.whiteSpace = portrait ? 'normal' : 'nowrap';
     this.tag.style.top = (portrait ? 246 : 250) + 'px';
@@ -281,7 +289,7 @@ export class Hub {
       p.appendChild(el('div', `position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:26px;color:#fff;${stroke(3)}`, `${b.icon} ${b.name}`));
       if (city) p.onclick = e => { e.currentTarget.blur(); this.enterCity(); };
       else {   // not built on the web yet: greyed picture with a COMING SOON ribbon
-        p.appendChild(comingSoon(17));
+        p.appendChild(comingSoon(19, '20%', '40%'));
         p.title = 'Coming soon';
       }
       this.portals.appendChild(p);
@@ -290,7 +298,7 @@ export class Hub {
     document.body.appendChild(gui);
     this.buildIntro();
     this.buildChallenge();
-    addEventListener('resize', () => { this.fit(); setTimeout(() => this.fit(), 60); });   // after the dock re-lays itself out
+    addEventListener('resize', () => { this.fit(); this.fitIntro(); setTimeout(() => this.fit(), 60); });   // after the dock re-lays itself out
   }
 
   // Place the portal grid in the free space beside the left dock or below it, whichever lets it be bigger.
@@ -315,19 +323,19 @@ export class Hub {
 
   show() { this.gui.style.display = 'block'; this.fit(); setTimeout(() => this.fit(), 60); this.closeCards(); }
   hide() { this.gui.style.display = 'none'; this.closeCards(); }
-  closeCards() { this.intro.style.display = 'none'; this.challenge.style.display = 'none'; this.portals.style.visibility = 'visible'; this.onOpen?.(false); }
+  closeCards() { this.intro.style.display = 'none'; this.challenge.style.display = 'none'; this.portals.style.visibility = this.pill.style.visibility = 'visible'; this.onOpen?.(false); }
 
   enterCity() {
     this.onOpen?.(true);
-    this.portals.style.visibility = 'hidden';
+    this.portals.style.visibility = this.pill.style.visibility = 'hidden';
     if (!this.introDone) this.showIntro(); else this.showChallenge();
   }
 
   // BiomeLearningScript: "🏙  The Modern City Biome  🏙", the short intro and three fact cards, "I'm Ready! ▶"
   buildIntro() {
-    const box = this.intro = el('div', `position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(840px,calc(100vw - 24px));max-height:calc(100vh - 24px);
-      overflow-y:auto;display:none;z-index:46;border:5px solid ${INK};border-radius:24px;box-sizing:border-box;padding:16px;
-      background:linear-gradient(rgb(60,120,220),rgb(26,40,100));text-align:center;font-family:${FONT}`);
+    const box = this.intro = el('div', `position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(840px,calc(100vw - 24px));max-height:calc(100vh - 16px);--k:1;
+      overflow-y:auto;scrollbar-width:none;display:none;z-index:46;border:5px solid ${INK};border-radius:24px;box-sizing:border-box;padding:calc(16px*var(--k));
+      background:linear-gradient(rgb(44,96,196),rgb(26,40,100));text-align:center;font-family:${FONT}`);
     stopKeys(box);
     document.body.appendChild(box);
   }
@@ -337,24 +345,32 @@ export class Hub {
     const colors = [[235, 90, 80], [140, 90, 235], [245, 140, 40]];
     const facts = c.facts.map((f, i) => {
       const icon = (icons.find(p => f.heading.includes(p[0])) || [0, '🌍'])[1], a = colors[i % 3];
-      return `<div style="flex:1;min-width:220px;background:rgb(255,252,238);border:3px solid ${INK};border-radius:16px;padding:10px 12px;text-align:left;box-sizing:border-box">
-        <div style="display:flex;align-items:center;gap:8px"><div style="flex:none;width:38px;height:38px;border-radius:50%;background:${rgb(...a)};border:3px solid ${INK};box-sizing:border-box;
-          display:flex;align-items:center;justify-content:center;font-size:20px">${icon}</div>
-          <div style="font-size:22px;color:${rgb(...a.map(v => Math.round(v * 0.75)))}">${f.heading}</div></div>
-        <div style="margin-top:4px;font:500 20px/1.25 ${GOTHAM};color:rgb(50,62,72)">${f.short || f.text}</div></div>`;
+      return `<div style="flex:1;min-width:min(220px,30%);background:rgb(255,252,238);border:3px solid ${INK};border-radius:16px;padding:calc(10px*var(--k)) calc(12px*var(--k));text-align:left;box-sizing:border-box">
+        <div style="display:flex;align-items:center;gap:8px"><div style="flex:none;width:calc(38px*var(--k));height:calc(38px*var(--k));border-radius:50%;background:${rgb(...a)};border:3px solid ${INK};box-sizing:border-box;
+          display:flex;align-items:center;justify-content:center;font-size:calc(20px*var(--k))">${icon}</div>
+          <div style="font-size:calc(22px*var(--k));line-height:1.1;color:${rgb(...a.map(v => Math.round(v * 0.62)))}">${f.heading}</div></div>
+        <div style="margin-top:4px;font:500 calc(20px*var(--k))/1.2 ${GOTHAM};color:rgb(50,62,72)">${f.short || f.text}</div></div>`;
     }).join('');
-    this.intro.innerHTML = `<div style="font-size:34px;color:#fff;${stroke(3.5)}">🏙  ${c.title}  🏙</div>
-      <div style="margin-top:8px;font-size:19px;color:rgb(255,222,100)">⭐ Learn about this biome before you enter! ⭐</div>
-      <div style="margin-top:8px;background:rgb(255,252,238);border:3px solid ${INK};border-radius:16px;padding:10px 14px;font:500 21px/1.3 ${GOTHAM};color:${INK}">${c.shortIntro || c.intro}</div>
-      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px">${facts}</div>
-      <button class="ready" style="margin-top:12px;width:calc(100% - 8px);min-height:58px;border:4px solid ${INK};border-radius:18px;background:rgb(60,195,95);color:#fff;
-        font:28px ${FONT};${stroke(2)};cursor:pointer">I'm Ready! ▶</button>`;
+    this.intro.innerHTML = `<div style="font-size:calc(34px*var(--k));line-height:1.15;color:#fff">🏙  ${c.title}  🏙</div>
+      <div style="margin-top:calc(8px*var(--k));font-size:max(12px,calc(19px*var(--k)));line-height:1.15;color:rgb(255,222,100)">⭐ Learn about this biome before you enter! ⭐</div>
+      <div style="margin-top:calc(8px*var(--k));background:rgb(255,252,238);border:3px solid ${INK};border-radius:16px;padding:calc(10px*var(--k)) 14px;font:500 calc(21px*var(--k))/1.25 ${GOTHAM};color:${INK}">${c.shortIntro || c.intro}</div>
+      <div style="margin-top:calc(8px*var(--k));display:flex;flex-wrap:wrap;gap:8px">${facts}</div>
+      <button class="ready" style="margin-top:calc(12px*var(--k));width:calc(100% - 8px);min-height:max(40px,calc(58px*var(--k)));border:4px solid ${INK};border-radius:18px;background:rgb(20,130,56);color:#fff;
+        font:calc(28px*var(--k)) ${FONT};cursor:pointer">I'm Ready! ▶</button>`;
     this.intro.style.display = 'block';
+    this.fitIntro();
     const ready = this.intro.querySelector('.ready');
     const t0 = performance.now();
     const pulse = () => { if (this.intro.style.display === 'none') return; ready.style.transform = `scale(${1 + Math.sin((performance.now() - t0) / 250) * 0.025})`; requestAnimationFrame(pulse); };
     pulse();
     ready.onclick = () => { this.introDone = true; this.intro.style.display = 'none'; this.showChallenge(); };
+  }
+
+  // the whole card fits on the screen, phones too: a short screen gets a wider card with smaller letters, never a scroll bar
+  fitIntro() {
+    const c = this.intro; if (c.style.display === 'none') return;
+    c.style.width = `min(${innerHeight < 520 ? 1100 : 840}px,calc(100vw - ${innerHeight < 520 ? 16 : 24}px))`;
+    for (let k = 1; k >= 0.54; k -= 0.03) { c.style.setProperty('--k', k.toFixed(2)); if (c.scrollHeight <= c.clientHeight + 1) break; }
   }
 
   // ClientController showDifficultySelection (cream card, chunky buttons)
@@ -371,7 +387,7 @@ export class Hub {
       <div style="margin-top:4px;font-size:18px;color:rgb(120,90,150)">${biome.displayName} - ${topic.displayName}</div>
       <div class="grid" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>`;
     const grid = card.querySelector('.grid');
-    const diffs = [['Easy', '🌱 Easy', [70, 190, 95]], ['Medium', '🔥 Medium', [255, 155, 40]], ['Hard', '⚡ Hard', [230, 70, 85]]];
+    const diffs = [['Easy', '🌱 Easy', [70, 190, 95]], ['Medium', '🔥 Medium', [255, 155, 40]], ['Hard', '⚡ Hard', [206, 40, 62]]];
     const unlocked = 1 + (this.progress.hasPassed('Easy') ? 1 : 0) + (this.progress.hasPassed('Easy') && this.progress.hasPassed('Medium') ? 1 : 0);
     const stars = this.progress.stars();
     // the level to play next: the first open one without a star; gold edge and "Start here!"
@@ -394,7 +410,7 @@ export class Hub {
       b.style.fontSize = '17px'; b.style.padding = '6px 4px';
       if (i === next) b.style.border = '5px solid rgb(255,200,40)';
     });
-    chunky('✖ Cancel', [120, 128, 160], false, () => this.closeCards());
+    chunky('✖ Cancel', [84, 94, 124], false, () => this.closeCards());
     card.style.display = 'block';
     card.animate([{ transform: 'translate(-50%,-50%) scale(.8)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 300, easing: 'cubic-bezier(.34,1.56,.64,1)' });
   }
@@ -423,7 +439,7 @@ export class Tutorial {
     stopKeys(card);
     card.innerHTML = `
       <div style="position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:300px;height:54px;border-radius:27px;border:4px solid ${INK};box-sizing:border-box;
-        background:rgb(255,190,50);display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;${stroke(3.5)};z-index:2">❓ HOW TO PLAY</div>
+        background:rgb(255,190,50);display:flex;align-items:center;justify-content:center;font-size:30px;color:${INK};z-index:2">❓ HOW TO PLAY</div>
       <div class="art" style="position:absolute;left:20px;right:20px;top:36px;height:180px;border-radius:20px;border:3.5px solid ${INK};box-sizing:border-box;overflow:hidden"></div>
       <div class="badge" style="position:absolute;left:11px;top:191px;width:46px;height:46px;border-radius:50%;border:3.5px solid ${INK};box-sizing:border-box;
         display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;${stroke(2.5)};z-index:4"></div>
@@ -441,7 +457,7 @@ export class Tutorial {
     this.artLabels = [1, 2, 3].map(i => { const l = el('div', `position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;display:flex;align-items:center;justify-content:center;font-size:${i === 2 ? 104 : 80}px;z-index:3;transition:transform .45s cubic-bezier(.34,1.56,.64,1)`); this.art.appendChild(l); return l; });
     this.dots = STEPS.map((_, i) => { const d = el('button', `width:14px;height:14px;padding:0;border-radius:7px;border:2px solid ${INK};box-sizing:border-box;cursor:pointer;transition:width .25s`); d.onclick = () => { this.page = i; this.update(true); }; card.querySelector('.dots').appendChild(d); return d; });
     const btn = (text, color) => { const b = el('button', `height:100%;border:3.5px solid ${INK};border-radius:16px;background:${rgb(...color)};color:#fff;font:24px ${FONT};${stroke(1.5)};cursor:pointer`, text); card.querySelector('.row').appendChild(b); return b; };
-    this.prev = btn('◀ Back', [70, 130, 220]); this.skip = btn('Skip', [90, 98, 110]); this.next = btn('Next ▶', [60, 190, 90]);
+    this.prev = btn('◀ Back', [24, 108, 214]); this.skip = btn('Skip', [90, 98, 110]); this.next = btn('Next ▶', [60, 190, 90]);
     this.prev.style.width = '30%'; this.skip.style.width = '25%'; this.next.style.width = '45%';
     this.prev.onclick = () => { if (this.page > 0) { this.page--; this.update(true); } };
     this.next.onclick = () => { if (this.page >= STEPS.length - 1) this.close(); else { this.page++; this.update(true); } };
@@ -449,7 +465,7 @@ export class Tutorial {
     addEventListener('resize', () => this.fit());
   }
 
-  fit() { const s = Math.min(Math.max(Math.min(innerWidth / 660, (innerHeight - 60) / 520), 0.42), 1.2); this.scale = s; if (this.isOpen) this.card.style.transform = `scale(${s})`; }
+  fit() { const s = Math.min(Math.max(Math.min(innerWidth / 660, (innerHeight - 20) / 502), 0.42), 1.2); this.scale = s; if (this.isOpen) this.card.style.transform = `scale(${s})`; }
 
   update(animate) {
     const step = STEPS[this.page], c = rgb(...step.color);
@@ -460,7 +476,7 @@ export class Tutorial {
     this.artLabels.forEach((l, i) => { l.textContent = step.art[i]; if (animate) { l.style.transform = 'scale(0)'; setTimeout(() => { l.style.transform = 'scale(1)'; }, 70 * (i + 1)); } });
     this.dots.forEach((d, i) => { d.style.width = i === this.page ? '34px' : '14px'; d.style.background = i === this.page ? c : 'rgb(205,210,215)'; });
     const first = this.page === 0, last = this.page === STEPS.length - 1;
-    this.prev.style.background = first ? 'rgb(150,158,168)' : 'rgb(70,130,220)'; this.prev.style.opacity = first ? '.55' : '1';
+    this.prev.style.background = first ? 'rgb(84,94,124)' : 'rgb(24,108,214)'; this.prev.style.opacity = first ? '.55' : '1';
     this.next.textContent = last ? "Let's Go! 🚀" : 'Next ▶';
     this.next.style.background = last ? 'rgb(255,170,40)' : 'rgb(60,190,90)';
     if (animate) { for (const n of [title, body]) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380 }); }

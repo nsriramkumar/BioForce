@@ -13,8 +13,8 @@
 import { Save } from '../game/save.js';
 const FONT = "'Fredoka One','Fredoka',system-ui,sans-serif";
 const INK = 'rgb(20,32,40)';
-const GREEN = 'rgb(40,200,70)', RED = 'rgb(235,60,60)';
-const OPTION_COLORS = [[140, 90, 235], [45, 140, 240], [255, 145, 40], [235, 80, 160]];
+const GREEN = 'rgb(20,130,56)', RED = 'rgb(212,40,44)';   // deep enough for white letters without an outline
+const OPTION_COLORS = [[124, 70, 222], [24, 108, 214], [196, 84, 0], [206, 44, 126]];
 const BADGES = ['A', 'B', 'C', 'D'];
 const GOLD = 'rgb(255,190,50)', GREY = 'rgb(95,105,125)';
 const MISSION_ICONS = { share: '💬', habitat: '🌱', watch: '🔍', cleanup: '🧹', save: '💡', volunteer: '🤝', speak: '✉️' };
@@ -50,7 +50,7 @@ export class Quiz {
       transition:border-color .15s`);
     // header with the progress dots on the right
     this.progressRow = el('div', 'position:relative;width:calc(100% - 8px);min-height:28px;display:flex;align-items:center');
-    this.progress = el('div', `flex:1;min-width:0;padding-right:128px;color:#fff;font:calc(max(15px,22px * var(--k)) * var(--tk,1))/1.15 ${FONT};${STROKE(1, .8)};
+    this.progress = el('div', `flex:1;min-width:0;padding-right:128px;color:#fff;font:calc(max(var(--m,15px),22px * var(--k)) * var(--tk,1))/1.15 ${FONT};${STROKE(1, .8)};
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis`);
     this.dotsEl = el('div', 'position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:7px');
     this.dots = [1, 2, 3, 4, 5].map(() => {
@@ -61,7 +61,7 @@ export class Quiz {
     this.progressRow.append(this.progress, this.dotsEl);
     // question card
     this.qCard = el('div', `position:relative;width:calc(100% - 8px);box-sizing:border-box;padding:8px 50px 8px 12px;background:rgb(255,252,235);
-      border:3px solid ${INK};border-radius:14px;color:${INK};font:max(15px,calc(23px * var(--k)))/1.15 ${FONT}`);
+      border:3px solid ${INK};border-radius:14px;color:${INK};font:max(var(--m,15px),calc(23px * var(--k)))/1.15 ${FONT}`);
     this.qText = el('div', '');
     this.speak = el('button', `position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;
       border:2.5px solid ${INK};background:rgb(255,214,90);font-size:17px;line-height:1;padding:0;cursor:pointer`, '🔊');
@@ -72,7 +72,7 @@ export class Quiz {
     this.answers = OPTION_COLORS.map((c, i) => {
       const b = el('button', `position:relative;min-height:calc(36px * var(--k));box-sizing:border-box;margin:0 4px;padding:5px 12px 5px 46px;
         border:3px solid ${INK};border-radius:14px;background:${rgb(c)};color:#fff;text-align:left;cursor:pointer;
-        font:max(15px,calc(19px * var(--k)))/1.15 ${FONT};${STROKE(1, .65)};transition:transform .08s`);
+        font:max(var(--m,15px),calc(19px * var(--k)))/1.15 ${FONT};${STROKE(1, .65)};transition:transform .08s`);
       const badge = el('span', `position:absolute;left:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;box-sizing:border-box;
         border:2.5px solid ${INK};border-radius:50%;background:#fff;color:${INK};font:17px/23px ${FONT};text-align:center;-webkit-text-stroke:0`, BADGES[i]);
       const text = el('span', '');
@@ -86,9 +86,9 @@ export class Quiz {
       return { b, badge, text, color: c };
     });
     this.feedback = el('div', `display:none;width:calc(100% - 8px);box-sizing:border-box;padding:8px 10px;border-radius:12px;white-space:pre-wrap;
-      font:max(15px,calc(17px * var(--k)))/1.15 ${FONT}`);
+      font:max(var(--m,15px),calc(17px * var(--k)))/1.15 ${FONT}`);
     this.next = el('button', `display:none;width:60%;min-height:40px;padding:6px 12px;border:3px solid ${INK};border-radius:16px;background:rgb(255,190,50);
-      color:#fff;font:max(15px,calc(22px * var(--k)))/1.15 ${FONT};${STROKE(1.2)};cursor:pointer`);
+      color:#fff;font:max(var(--m,15px),calc(22px * var(--k)))/1.15 ${FONT};${STROKE(1.2)};cursor:pointer`);
     this.failRow = el('div', 'display:none;width:92%;gap:12px;justify-content:center');
     const failBtn = (text, bg) => { const b = this.next.cloneNode(); b.textContent = text; b.style.cssText += `;display:block;flex:1;width:auto;min-height:48px;background:${bg}`; this.failRow.appendChild(b); return b; };
     this.restartQuiz = failBtn('Restart Quiz', 'rgb(255,190,50)');
@@ -362,8 +362,17 @@ export class Quiz {
     const maxW = vw > vh * 1.25 ? 860 : 560;
     const top = vh < 500 ? 16 : 64, bottom = vh < 500 ? 20 : 96;
     const width = Math.min(maxW, Math.max(1, vw - 24));
-    let height = Math.min(640, Math.max(1, vh - top - bottom));
+    let height = Math.min(640, Math.max(1, vh - (vh < 500 ? 12 : top + bottom)));
     m.style.width = width + 'px';
+    // very low phones: less empty room around the words, so a question and its answer need no scrolling
+    const low = vh < 300, edge = m.offsetHeight - m.clientHeight;          // edge: the card's own border
+    m.style.setProperty('--m', '15px');
+    m.style.padding = low ? '4px 12px 5px' : '10px 14px 12px'; m.style.gap = low ? '3px' : '6px';
+    this.qCard.style.padding = low ? '4px 46px 4px 10px' : '8px 50px 8px 12px';
+    this.feedback.style.padding = low ? '4px 10px' : '8px 10px';
+    this.answersEl.style.gap = low ? '3px 6px' : '6px 8px';
+    for (const a of this.answers) { a.b.style.paddingTop = a.b.style.paddingBottom = low ? '2px' : '5px'; }
+    this.next.style.minHeight = low ? '32px' : '40px'; this.next.style.paddingTop = this.next.style.paddingBottom = low ? '2px' : '6px';
     m.style.maxHeight = 'none';
     const grid = width - 28 >= 460;
     this.answersEl.style.gridTemplateColumns = grid ? '1fr 1fr' : '1fr';
@@ -373,8 +382,9 @@ export class Quiz {
     this.dotsEl.style.display = dots ? 'flex' : 'none'; this.dotsEl.style.gap = width < 420 ? '3px' : '7px'; for (const d of this.dots) d.style.width = d.style.height = width < 420 ? '14px' : '18px'; this.progress.style.paddingRight = dots ? this.dotsEl.offsetWidth + 8 + 'px' : '0';
     let k = 1;
     m.style.setProperty('--k', k);
-    while (m.scrollHeight > height + 1 && k > 0.5 + 1e-3) { k = Math.max(0.5, k - 0.08); m.style.setProperty('--k', k); }
-    if (m.scrollHeight > height + 1) height = Math.max(height, Math.min(vh - 12, m.scrollHeight));
+    while (m.scrollHeight + edge > height && k > 0.5 + 1e-3) { k = Math.max(0.5, k - 0.08); m.style.setProperty('--k', k); }
+    if (vh < 500) for (let size = 14.5; m.scrollHeight + edge > height && size >= 12; size -= 0.5) m.style.setProperty('--m', size + 'px');
+    if (m.scrollHeight + edge > height) height = Math.max(height, Math.min(vh - 8, m.scrollHeight + edge));
     m.style.maxHeight = height + 'px';
     // a long title shrinks a little on phones instead of ending in '...'
     let tk = 1; this.progress.style.setProperty('--tk', tk);

@@ -145,7 +145,7 @@ export class SpeciesHunt {
       <div class="fact" style="width:100%;font:500 17px/1.25 system-ui,sans-serif;color:rgb(18,32,40)"></div>
       <div class="help" style="width:100%;font:700 16px/1.25 system-ui,sans-serif;color:rgb(30,120,70)"></div>
       <div class="foot" style="width:100%;min-height:22px;font:700 15px/1.3 system-ui,sans-serif;color:rgb(90,90,100);text-align:center;white-space:pre-line"></div>
-      <div class="tap" style="height:18px;font:13px ${FONT};color:rgb(120,90,200)">Tap to learn more</div>`;
+      <div class="tap" style="height:20px;font:16px ${FONT};color:rgb(105,75,185)">Tap to learn more</div>`;
     document.body.appendChild(this.card);
     this.card.addEventListener('pointerdown', e => e.stopPropagation());
     this.card.onclick = () => {
@@ -161,7 +161,10 @@ export class SpeciesHunt {
     this.q('.tap').textContent = on ? 'Tap to close' : 'Tap to learn more';
   }
   fit() {
-    const sc = Math.min(1, Math.max(0.55, Math.min((innerWidth - 20) / 360 * 0.45, (innerHeight - 20) / (this.expanded ? 300 : 170))));
+    // phones: an opened card is wider and starts at the top, so all its text fits at a readable size
+    const low = innerHeight < 440, wide = low && this.expanded, W = wide ? 520 : 360, top = wide ? 8 : 68;
+    this.card.style.width = W + 'px'; this.card.style.top = top + 'px';
+    const sc = Math.min(1, Math.max(0.55, Math.min((innerWidth - 24) / W * (wide ? 1 : 0.55), (innerHeight - top - 8) / (this.card.offsetHeight || 300))));
     this.card.style.transform = `scale(${sc})`;
     return sc;
   }

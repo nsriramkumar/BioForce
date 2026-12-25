@@ -56,9 +56,19 @@ export class Gear {
   }
 
   fit() {
-    const sc = Math.min(1, Math.max(0.45, Math.min((innerWidth - 40) / 620, (innerHeight - 40) / 430)));
+    // short screens (phones): a lower window with flatter cards, so the letters stay big enough
+    const low = innerHeight < 560, H = low ? 346 : 430, edge = low ? 12 : 40, [title, sub, x, list] = this.panel.children;
+    this.panel.style.height = H + 'px';
+    title.style.top = low ? '4px' : '14px'; sub.style.top = low ? '42px' : '56px'; x.style.top = low ? '6px' : '14px';
+    list.style.top = low ? '68px' : '92px'; list.style.bottom = low ? '8px' : '16px'; list.style.gap = low ? '6px' : '10px';
+    for (const c of Object.values(this.cards)) {
+      c.style.height = low ? '84px' : '98px';
+      const [icon, name, ab, st, bar] = c.children, s = low ? '66px' : '78px';
+      Object.assign(icon.style, { width: s, height: s, top: low ? '6px' : '10px' }); name.style.top = low ? '0' : '6px'; ab.style.top = low ? '32px' : '37px'; ab.style.height = low ? '35px' : '43px'; st.style.top = low ? '4px' : '10px'; bar.style.top = low ? '69px' : '82px';
+    }
+    const sc = Math.min(1, Math.max(0.45, Math.min((innerWidth - 40) / (low ? 760 : 620), (innerHeight - edge) / H)));
     this.panel.style.transform = `scale(${sc})`;
-    this.panel.style.width = Math.min(900, Math.max(620, Math.floor((innerWidth - 40) / sc))) + 'px';
+    this.panel.style.width = Math.min(low ? 1000 : 900, Math.max(620, Math.floor((innerWidth - 40) / sc))) + 'px';
   }
 
   render() {

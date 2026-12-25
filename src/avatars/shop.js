@@ -9,7 +9,7 @@ import { RARITY_COLORS } from './avatars.js';
 const ORDER = ['leafRanger', 'beeKeeper', 'turtleDiver', 'tuna', 'ladybug', 'tree', 'foxScout', 'butterfly', 'penguin', 'bush',
   'owlSage', 'ecoBot', 'lionKing', 'treeSpirit', 'whale', 'liger', 'nightBat', 'bugMix', 'fireWolf', 'megaBot'];
 const CRATE = { name: 'Mystery Avatar Crate', icon: '🎁', price: 275 };
-const SPIN = ['🍃', '🐝', '🐢', '🐟', '🐞', '🦊', '🦋', '🐧', '🦉', '🤖', '🦁', '🌳', '🐋', '🐯', '🌿', '🦇', '🪲', '🐺'];
+const SPIN = ['🍃', '🐝', '🐢', '🐟', '🐞', '🦊', '🦋', '🐧', '🦉', '🤖', '🦁', '🌳', '🐋', '🐯', '🌿', '🦇', '🐛', '🐺'];
 const C = { bg: [16, 41, 44], panel: [32, 77, 70], leaf: [112, 211, 145], gold: [255, 213, 108], text: [243, 249, 238] };
 const INK = 'rgb(18,32,40)';
 const FONT = "'Fredoka One','Fredoka',system-ui,sans-serif";
@@ -88,12 +88,12 @@ export class AvatarShop {
   // the 20 avatar cards (also used by the full shop's Avatars tab)
   renderCards(holder) {
     const el = (tag, style, html = '') => { const e = document.createElement(tag); e.style.cssText = style; e.innerHTML = html; return e; };
-    const grid = el('div', `display:grid;grid-template-columns:repeat(${innerWidth < 560 ? 2 : 4},1fr);gap:8px;flex:none`);
+    const grid = el('div', `display:grid;grid-template-columns:repeat(auto-fill,minmax(${innerHeight < 560 ? 104 : 130}px,1fr));gap:8px;flex:none`);
     holder.appendChild(grid);
     ORDER.forEach(id => {
       const a = this.designs[id]; if (!a) return;
       const rc = RARITY_COLORS[a.rarity], owned = this.owned.has(id), wearing = this.avatar === id;
-      const card = el('button', `position:relative;height:124px;border-radius:12px;background:${css(lerp(rc, C.bg, 0.55))};border:${wearing ? 4 : 2}px solid ${css(rc)};
+      const card = el('button', `position:relative;height:124px;border-radius:12px;background:${css(lerp(rc, C.bg, 0.66))};border:${wearing ? 4 : 2}px solid ${css(rc)};
         box-sizing:border-box;cursor:pointer;padding:0;overflow:hidden`);
       card.appendChild(el('div', 'position:absolute;left:0;right:0;top:6px;height:46px;font-size:38px;line-height:46px;text-align:center', a.icon));
       card.appendChild(el('div', `position:absolute;left:4px;right:4px;top:54px;height:18px;font-size:15px;line-height:18px;text-align:center;white-space:nowrap;overflow:hidden;${caption}`, a.name));
@@ -103,6 +103,7 @@ export class AvatarShop {
         wearing ? '✅ WEARING' : owned ? 'Owned • Wear' : '🍃 ' + a.price));
       card.onclick = () => this.wear(id);
       grid.appendChild(card);
+      const name = card.children[1]; for (let px = 15; px > 11 && name.scrollWidth > name.clientWidth; ) name.style.fontSize = (px -= 0.5) + 'px';   // long names
     });
   }
 

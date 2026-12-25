@@ -221,7 +221,7 @@ export class Run {
       if (!fits() || this.lesson.open || this.card.open) { setTimeout(() => show(tries - 1), 250); return; }
       const tip = 'Tip: ' + (this.briefing.copy?.[d]?.route || 'Take your time and watch the platforms before you jump.');
       const options = [];
-      if (!this.guideIsOn()) options.push({ text: 'Show me the way', icon: '✨', color: 'rgb(230,150,30)', pick: () => Save.set('courseGuide', true) });
+      if (!this.guideIsOn()) options.push({ text: 'Show me the way', icon: '✨', color: 'rgb(196,84,0)', pick: () => Save.set('courseGuide', true) });
       if (below) options.push({ text: `Try ${below} instead`, icon: '⬇️', color: 'rgb(28,108,205)', pick: () => this.start('ModernCity_' + below) });
       options.push({ text: 'Keep going!', icon: '💪', color: 'rgb(28,128,68)' });
       this.card.ask({ header: '💪 This part is tricky!', question: tip, options, onPick: i => { this.card.close(); if (fits()) options[i].pick?.(); } });

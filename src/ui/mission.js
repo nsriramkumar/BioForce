@@ -6,7 +6,7 @@
 //  - confetti when the mission is done
 // In the City every mission comes after the quiz, so the "Continue to Quiz" panel is never used here.
 const FONT = "'Fredoka One','Fredoka',system-ui,sans-serif";
-const INK = 'rgb(28,24,48)', CREAM = 'rgb(255,249,234)', GREEN = 'rgb(46,190,90)', RED = 'rgb(230,70,70)';
+const INK = 'rgb(28,24,48)', CREAM = 'rgb(255,249,234)', GREEN = 'rgb(20,130,56)', RED = 'rgb(212,40,44)';
 
 function div(css, html = '') { const d = document.createElement('div'); d.style.cssText = css; d.innerHTML = html; return d; }
 
@@ -24,12 +24,11 @@ export class MissionTracker {
       overflow:hidden;display:none;color:${INK};transition:none`);
     this.card.innerHTML = `
       <div style="height:34px;background:${GREEN};display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 12px">
-        <div class="title" style="font:19px ${FONT};color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-          text-shadow:-2px 0 rgb(20,90,45),2px 0 rgb(20,90,45),0 -2px rgb(20,90,45),0 2px rgb(20,90,45)"></div>
+        <div class="title" style="font:19px ${FONT};color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
         <div class="dots" style="display:flex;gap:5px;flex:none"></div></div>
       <div class="icon" style="position:absolute;left:10px;top:40px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:38px"></div>
       <div class="time" style="position:absolute;left:70px;top:40px;right:10px;height:18px;font:700 15px system-ui,sans-serif;color:rgb(120,100,70);white-space:nowrap"></div>
-      <div class="text" style="position:absolute;left:70px;top:58px;right:10px;height:44px;font:17px/1.15 ${FONT};overflow:hidden"></div>
+      <div class="text" style="position:absolute;left:70px;top:58px;right:10px;font:17px/1.15 ${FONT}"></div>
       <div class="hint" style="position:absolute;left:12px;top:104px;right:12px;height:24px;font:700 15px system-ui,sans-serif;color:rgb(90,90,110);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>`;
     this.root.appendChild(this.card);
 
@@ -38,32 +37,39 @@ export class MissionTracker {
     this.toast.innerHTML = `<div class="head" style="font:20px ${FONT}"></div><div class="body" style="font:500 15px/1.25 system-ui,sans-serif;color:${INK};margin-top:2px"></div>`;
     this.root.appendChild(this.toast);
 
-    this.current = null; this.docked = false; this.toastToken = 0; this.dockToken = 0;
+    this.h = 140; this.current = null; this.docked = false; this.toastToken = 0; this.dockToken = 0;
     addEventListener('resize', () => this.place());
     this.dockTimer = setInterval(() => { if (this.docked && this.card.style.display !== 'none') this.place(); }, 1000);
   }
 
   q(sel, root = this.card) { return root.querySelector(sel); }
 
-  // the card's scale when not docked: fit the screen width
-  freeScale(w) { return Math.min(1, Math.max(0.6, (innerWidth - 24) / w)); }
+  // the card's scale when not docked: the card and the message above it both fit on the screen
+  freeScale(w) { return Math.min(1, Math.max(0.6, Math.min((innerWidth - 24) / w, (innerHeight - 84) / (this.h + 8 + 90)))); }
+  // the card grows with its text (two to four lines), the walking hint always sits under it
+  fitCard() {
+    const text = this.q('.text'), hint = this.q('.hint');
+    text.style.height = 'auto';
+    const lines = Math.max(42, text.scrollHeight), top = 58 + lines + 5;
+    hint.style.top = top + 'px'; this.h = top + 24 + 10; this.card.style.height = this.h + 'px';
+  }
 
-  // top-left, right of any left-side tiles, below anything along the top (Leaves pill, level pill, star card)
+  // beside the left-side tiles, below anything along the top (Leaves pill, level pill, star card)
   dockSpot() {
-    const x = 12;
-    let scale = Math.min(Math.max(Math.min((innerWidth - x - 12) / 440, 0.72), 0.45), 0.72);
+    const dock = document.querySelector('.bf-dock')?.getBoundingClientRect();
+    const x = dock && dock.width > 10 && dock.bottom > 0 ? Math.min(dock.right + 12, innerWidth * 0.45) : 12;
+    let scale = Math.min(Math.max(Math.min((innerWidth * 0.4) / 440, 0.9), 0.7), 0.9);
     const w = 440 * scale;
     let y = 8;
     for (const o of document.querySelectorAll('body *')) {
-      if (o === this.root || this.root.contains(o) || o.closest('.bf-billboards')) continue;
+      if (o === this.root || this.root.contains(o) || o.closest('.bf-billboards,.bf-dock')) continue;
       const cs = getComputedStyle(o);
       if (cs.position !== 'absolute' && cs.position !== 'fixed') continue;
       const r = o.getBoundingClientRect();
       if (!r.width || !r.height || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
       if (r.width < innerWidth * 0.8 && r.height < innerHeight * 0.6 && r.top < 140 && r.left < x + w && r.right > x) y = Math.max(y, r.bottom + 8);
     }
-    const room = innerHeight * 0.62 - y;
-    scale = Math.min(Math.max(Math.min(scale, room / (132 + 8 + 84)), 0.45), 0.72);
+    scale = Math.min(scale, Math.max(0.6, (innerHeight - y - 8) / (this.h + 8 + 90)));
     return { x, y, scale };
   }
 
@@ -74,11 +80,11 @@ export class MissionTracker {
       c.transition = animate ? 'left .45s ease-out, top .45s ease-out, transform .45s ease-out' : 'none';
       c.transformOrigin = '0 0'; c.transform = `scale(${scale})`;
       c.left = x + 'px'; c.top = y + 'px';
-      this.toastSpot = { x, y: y + 132 * scale + 8, scale };
+      this.toastSpot = { x, y: y + this.h * scale + 8, scale };
     } else {
       const s = this.freeScale(440);
       c.transition = 'none'; c.transformOrigin = '50% 100%';
-      c.left = (innerWidth / 2 - 220) + 'px'; c.top = (innerHeight - 72 - 132) + 'px';
+      c.left = (innerWidth / 2 - 220) + 'px'; c.top = (innerHeight - 72 - this.h) + 'px';
       c.transform = `scale(${s})`;
       this.toastSpot = null;
     }
@@ -86,20 +92,21 @@ export class MissionTracker {
   }
 
   placeToast(animate) {
-    const t = this.toast.style, spot = this.toastSpot;
+    const t = this.toast.style, spot = this.toastSpot; let free = 150;
     t.transition = 'none';
     if (spot) {
       t.transformOrigin = '0 0'; t.transform = `scale(${spot.scale})`; t.left = spot.x + 'px';
       t.top = (animate ? spot.y - 20 : spot.y) + 'px';
     } else {
-      const s = this.freeScale(420);
+      const s = this.freeScale(420), above = innerHeight - 72 - this.h * s - 8 - this.toast.offsetHeight * s;   // never over the card
+      free = this.card.style.display === 'none' ? Math.min(150, innerHeight - this.toast.offsetHeight * s - 12) : Math.max(6, Math.min(150, above));
       t.transformOrigin = '50% 0'; t.transform = `scale(${s})`; t.left = (innerWidth / 2 - 210) + 'px';
-      t.top = (animate ? 120 : 150) + 'px';
+      t.top = (animate ? free - 30 : free) + 'px';
     }
     if (animate) {
       void this.toast.offsetWidth;
       t.transition = 'top .3s cubic-bezier(.34,1.56,.64,1)';   // EasingStyle.Back
-      t.top = (spot ? spot.y : 150) + 'px';
+      t.top = (spot ? spot.y : free) + 'px';
     }
   }
 
@@ -145,6 +152,8 @@ export class MissionTracker {
       hint.style.color = 'rgb(90,90,110)';
       this.card.style.borderColor = INK;
     }
+    this.card.style.display = this.card.style.display === 'none' ? (this.card.style.visibility = 'hidden', 'block') : 'block'; this.fitCard();
+    if (this.card.style.visibility === 'hidden') { this.card.style.display = 'none'; this.card.style.visibility = ''; }
     this.showCard(true);
   }
 

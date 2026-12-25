@@ -77,11 +77,10 @@ export function buildCityEco(scene, billboards, content, data) {
         L.add({ size: [2.8, 0.35, 2.6], cf: mul(bcf, CF(0, 1.75, 0)), color: lerp(color, [0, 0, 0], 0.25) });
         L.add({ size: [1.4, 0.06, 0.2], cf: mul(bcf, CF(0, 1.95, 0)), color: [30, 30, 40] });
         const pos = posOf(bcf);
-        // bin label: BillboardGui 120 x 34, 3.1 studs up, seen within 60
+        // bin label: 3.1 x 1.05 studs, so the labels of bins standing 3.2 studs apart never cover each other
         const label = div(`display:flex;align-items:center;justify-content:center;box-sizing:border-box;background:${css(color)};color:#fff;
-          border:2.5px solid ${INK};border-radius:10px;font:22px ${FONT};white-space:nowrap;overflow:hidden;
-          text-shadow:-1px 0 rgba(0,0,0,.7),1px 0 rgba(0,0,0,.7),0 -1px rgba(0,0,0,.7),0 1px rgba(0,0,0,.7)`, info.label);
-        billboards.add({ pos: [pos.x, pos.y, pos.z], offset: [0, 3.1, 0], px: [120, 34], maxDistance: 60, el: label });
+          border:.08em solid ${INK};border-radius:.4em;font:22px ${FONT};white-space:nowrap;overflow:hidden`, info.label);
+        billboards.add({ pos: [pos.x, pos.y, pos.z], offset: [0, 3.1, 0], studs: [3.1, 1.05], fontScale: 0.6, maxDistance: 60, el: label });
         prompts.push({ kind: 'bin', bin: name, course, pos, reach: 7, hold: 0, action: 'Drop in ' + name, object: info.label + ' bin' });
       });
       // rinse tap
@@ -187,9 +186,8 @@ export class CityEco {
     // sorted counter + carry slots (top centre, under the level pill)
     this.hud = div(`position:fixed;left:50%;top:110px;width:330px;height:64px;transform-origin:50% 0;background:rgba(24,30,52,.88);
       border:3px solid rgb(110,230,150);border-radius:16px;box-sizing:border-box;display:none;z-index:20;pointer-events:none`);
-    const stroke = 'text-shadow:-1.5px 0 rgba(28,24,48,.8),1.5px 0 rgba(28,24,48,.8),0 -1.5px rgba(28,24,48,.8),0 1.5px rgba(28,24,48,.8)';
-    this.hud.innerHTML = `<div class="count" style="position:absolute;left:12px;top:5px;width:150px;height:24px;font:21px ${FONT};color:#fff;white-space:nowrap;${stroke}"></div>
-      <div class="hint" style="position:absolute;left:12px;top:33px;width:150px;height:20px;font:15px ${FONT};color:rgb(200,230,210);white-space:nowrap;overflow:hidden;${stroke}"></div>`;
+    this.hud.innerHTML = `<div class="count" style="position:absolute;left:12px;top:5px;width:150px;height:24px;font:21px ${FONT};color:#fff;white-space:nowrap"></div>
+      <div class="hint" style="position:absolute;left:12px;top:33px;width:150px;height:20px;font:15px ${FONT};color:rgb(200,230,210);white-space:nowrap;overflow:hidden"></div>`;
     this.slots = [];
     for (let i = 0; i < this.C.Carry; i++) {
       const s = div(`position:absolute;top:6px;right:${12 + (this.C.Carry - 1 - i) * 52}px;width:46px;height:46px;border:2.5px solid ${INK};
@@ -199,11 +197,11 @@ export class CityEco {
     }
     document.body.appendChild(this.hud);
 
-    this.toast = div(`position:fixed;left:50%;top:220px;width:440px;height:74px;transform-origin:50% 0;background:rgb(255,249,234);
+    this.toast = div(`position:fixed;left:50%;top:220px;width:440px;min-height:74px;padding:4px 10px 8px 66px;transform-origin:50% 0;background:rgb(255,249,234);
       border:4px solid ${INK};border-radius:18px;box-sizing:border-box;display:none;z-index:21;pointer-events:none`,
       `<div class="ic" style="position:absolute;left:6px;top:5px;width:60px;height:60px;display:flex;align-items:center;justify-content:center;font-size:40px"></div>
-       <div class="t" style="position:absolute;left:70px;top:4px;right:10px;height:26px;font:20px ${FONT};color:${INK};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
-       <div class="b" style="position:absolute;left:70px;top:30px;right:10px;height:36px;font:500 14px/1.2 system-ui,sans-serif;color:rgb(60,55,80);overflow:hidden"></div>`);
+       <div class="t" style="height:26px;font:20px ${FONT};color:${INK};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+       <div class="b" style="font:500 16px/1.2 system-ui,sans-serif;color:rgb(60,55,80)"></div>`);
     document.body.appendChild(this.toast);
     this.toastToken = 0;
     addEventListener('resize', () => this.refresh());
@@ -215,6 +213,7 @@ export class CityEco {
     t.style.borderColor = color || INK;
     const base = Math.min(1, Math.max(0.6, (innerWidth - 30) / 470));
     t.style.display = 'block';
+    t.style.top = Math.max(8, Math.min(220, innerHeight - t.offsetHeight * base - 12)) + 'px';
     t.animate([{ transform: `translateX(-50%) scale(${base * 0.8})` }, { transform: `translateX(-50%) scale(${base})` }],
       { duration: 250, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards' });
     setTimeout(() => { if (this.toastToken === my) t.style.display = 'none'; }, (seconds || 4) * 1000);

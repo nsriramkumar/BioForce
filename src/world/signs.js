@@ -53,8 +53,15 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x
 const DARK = '1c1830', LIGHT = 'ffffff';
 const hasBox = n => n.bt < 0.5;
 const borderOf = n => n.sk && (n.sk[3] === 'Border' || (n.t !== undefined && hasBox(n))) ? n.sk : null;
+// Letters with too little contrast on their own background become dark or white, like ReadableText in the Roblox game
+function inkOf(n, bg) {
+  if (!bg || contrast(n.tc, bg) >= 4.5) return n.tc;
+  const best = contrast(DARK, bg) > contrast(LIGHT, bg) * 1.2 ? DARK : LIGHT;
+  return contrast(best, bg) > contrast(n.tc, bg) * 1.15 ? best : n.tc;
+}
 function outlineOf(n, size, bg) {
   const thin = Math.max(1, size / 16);
+  if (bg && contrast(inkOf(n, bg), bg) >= 4) return null;   // clear enough on its sign: no outline
   const own = n.sk && !borderOf(n) ? [n.sk[0], Math.min(n.sk[1], size * 0.09), 1 - n.sk[2]] : n.st && n.st[1] < 1 ? [n.st[0], thin, 1 - n.st[1]] : null;
   if (own && contrast(n.tc, own[0]) >= 2.5) return own;
   if (bg && contrast(n.tc, bg) < 3) return [contrast(n.tc, DARK) > contrast(n.tc, LIGHT) ? DARK : LIGHT, thin, 0.9];
@@ -95,7 +102,7 @@ function drawNode(ctx, n, parent, texts, bg = null) {
       const cy = y + lh / 2;
       const stroke = outlineOf(n, size, bg);
       if (stroke) { ctx.lineJoin = 'round'; ctx.strokeStyle = rgb(stroke[0], stroke[2]); ctx.lineWidth = stroke[1] * 2; ctx.strokeText(line, x, cy); }
-      ctx.fillStyle = rgb(n.tc, 1 - n.tt);
+      ctx.fillStyle = rgb(inkOf(n, bg), 1 - n.tt);
       ctx.fillText(line, x, cy);
       y += lh;
     }
@@ -121,7 +128,7 @@ function domNode(n, parent, texts, bg = null) {
     const o = outlineOf(n, size, bg);
     const stroke = o ? `-webkit-text-stroke:${o[1] * 2}px ${rgb(o[0], o[2])};paint-order:stroke fill;` : '';
     d.style.cssText += `display:flex;flex-direction:column;justify-content:${n.ya === 'Top' ? 'flex-start' : n.ya === 'Bottom' ? 'flex-end' : 'center'};` +
-      `text-align:${(n.xa || 'Center').toLowerCase()};padding:${pd[2]}px ${pd[1]}px ${pd[3]}px ${pd[0]}px;color:${rgb(n.tc, 1 - n.tt)};` +
+      `text-align:${(n.xa || 'Center').toLowerCase()};padding:${pd[2]}px ${pd[1]}px ${pd[3]}px ${pd[0]}px;color:${rgb(inkOf(n, bg), 1 - n.tt)};` +
       `font:${weight} ${size}px ${family},system-ui,sans-serif;line-height:1;white-space:${n.wr || n.sc ? 'pre-wrap' : 'pre'};overflow:visible;${stroke}`;
     d.textContent = text;
   }

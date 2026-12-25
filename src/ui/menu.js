@@ -21,6 +21,8 @@ const css = a => `rgb(${a[0]},${a[1]},${a[2]})`;
 const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const capStyle = `color:#fff;font-family:${FONT};-webkit-text-stroke:2px ${INK};paint-order:stroke fill`;
 function el(tag, style, html = '') { const e = document.createElement(tag); e.style.cssText = style; e.innerHTML = html; return e; }
+// phones (always sideways) and very low windows: tighter bars and more cards side by side, so little or nothing scrolls
+const short = () => innerHeight < 560;
 const stopKeys = node => { for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'keydown']) node.addEventListener(ev, e => e.stopPropagation()); };
 
 // Dock tiles: [id, icon, caption, colour, order, where] — where: 'both' | 'course' | 'hub'
@@ -73,6 +75,7 @@ export class GameMenu {
   // ---------------- dock ----------------
   buildDock() {
     const dock = this.dock = el('div', 'position:fixed;z-index:20;transform-origin:top left;user-select:none');
+    dock.className = 'bf-dock';
     stopKeys(dock);
     this.balance = el('div', `position:relative;height:44px;border-radius:12px;background:rgb(24,44,58);border:3px solid ${css(C.gold)};box-sizing:border-box;
       display:flex;align-items:center;gap:6px;padding-left:6px;font-size:26px;${capStyle}`, '<span style="-webkit-text-stroke:0">🍃</span><span class="n">0</span>');
@@ -126,6 +129,8 @@ export class GameMenu {
 
   fitDock() {
     const touch = matchMedia('(pointer: coarse)').matches;
+    // the dock is drawn smaller on small screens: its captions grow a little so they stay readable
+    const captions = s => { for (const b of Object.values(this.tiles)) b.lastElementChild.style.fontSize = Math.min(18, Math.max(15, 11.5 / s)) + 'px'; };
     const h = innerHeight, w = innerWidth;
     const cols = touch ? 3 : 2, gap = touch ? 16 : 14, topGap = touch ? 8 : gap, TILE = 68, BAL = 44;
     const shown = Object.values(this.tiles).filter(b => b.style.display !== 'none').length;
@@ -137,10 +142,12 @@ export class GameMenu {
     this.dock.style.width = width + 'px';
     if (touch) {
       const s = Math.min(Math.max(Math.min((h * 0.72 - 8) / content, (w * 0.3) / width, 1), 0.4), 1);
+      captions(s);
       // upright phones: below the level pill (it spans most of the width there)
       this.dock.style.left = '10px'; this.dock.style.top = (h > w * 1.25 ? 112 : 8) + 'px'; this.dock.style.transform = `scale(${s})`;
     } else {
       const s = Math.min(Math.max(Math.min((h - 110) / content, (w * 0.18) / width, 1), 0.45), 1);
+      captions(s);
       this.dock.style.left = '16px'; this.dock.style.top = `calc(50% + 10px - ${content * s / 2}px)`; this.dock.style.transform = `scale(${s})`;
     }
   }
@@ -178,23 +185,25 @@ export class GameMenu {
   render() {
     const p = this.panel, shop = this.shopPage;
     p.innerHTML = '';
+    const low = short();
     if (shop) Object.assign(p.style, { width: '100vw', height: '100vh', borderRadius: '0' });
+    else if (low) Object.assign(p.style, { width: 'min(900px, calc(100vw - 16px))', height: 'calc(100vh - 12px)', borderRadius: '12px' });
     else Object.assign(p.style, { width: 'min(660px, calc(100vw - 64px))', height: 'min(560px, calc(100vh - 96px))', borderRadius: '12px' });
     const titles = { Settings: 'BIOFORCE • SETTINGS', Rate: '⭐ RATE BIOFORCE', Leaderboard: '🏆 LEADERBOARDS', 'Skip Stage': 'BIOFORCE • SKIP STAGE' };
-    p.appendChild(el('div', `position:absolute;left:0;right:0;top:0;height:48px;font:700 26px ${GOTHAM};display:flex;align-items:center;justify-content:center;
+    p.appendChild(el('div', `position:absolute;left:0;right:0;top:0;height:${low ? 42 : 48}px;font:700 ${low ? 22 : 26}px ${GOTHAM};display:flex;align-items:center;justify-content:center;
       ${shop ? 'pointer-events:none' : ''}`, shop ? '🛒 BIOFORCE SHOP' : titles[this.page]));
     const close = el('button', shop
-      ? `position:absolute;right:12px;top:8px;width:130px;height:40px;border:0;border-radius:12px;background:rgb(235,85,85);color:#fff;font:700 20px ${GOTHAM};cursor:pointer`
-      : `position:absolute;right:12px;top:8px;width:40px;height:36px;border:0;border-radius:12px;background:${css(C.gold)};color:${css(C.bg)};font:700 16px ${GOTHAM};cursor:pointer`,
+      ? `position:absolute;right:12px;top:${low ? 3 : 8}px;width:${low ? 110 : 130}px;height:${low ? 38 : 40}px;border:0;border-radius:12px;background:rgb(206,40,62);color:#fff;font:700 ${low ? 18 : 20}px ${GOTHAM};white-space:nowrap;padding:0;cursor:pointer`
+      : `position:absolute;right:12px;top:${low ? 4 : 8}px;width:40px;height:36px;border:0;border-radius:12px;background:${css(C.gold)};color:${css(C.bg)};font:700 16px ${GOTHAM};cursor:pointer`,
     shop ? '🚪 LEAVE' : 'X');
     close.onclick = () => this.close();
     p.appendChild(close);
     const notice = el('div', shop
-      ? `position:absolute;left:16px;right:16px;bottom:4px;height:24px;font:700 15px ${GOTHAM};text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`
-      : `position:absolute;left:16px;right:16px;top:48px;height:42px;font:700 15px/1.3 ${GOTHAM};text-align:center;display:flex;align-items:center;justify-content:center`, '');
+      ? `position:absolute;left:16px;right:16px;bottom:4px;height:${low ? 20 : 24}px;font:700 ${low ? 12.5 : 15}px ${GOTHAM};text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`
+      : `position:absolute;left:16px;right:16px;top:${low ? 40 : 48}px;height:${low ? 26 : 42}px;font:700 ${low ? 13 : 15}px/${low ? 1 : 1.3} ${GOTHAM};text-align:center;display:flex;align-items:center;justify-content:center`, '');
     p.appendChild(notice);
     this.notice = notice;
-    const content = this.content = el('div', `position:absolute;left:20px;right:20px;${shop ? 'top:100px;bottom:30px' : 'top:98px;bottom:22px'};overflow-y:auto;
+    const content = this.content = el('div', `position:absolute;left:20px;right:20px;${shop ? (low ? 'top:86px;bottom:26px' : 'top:100px;bottom:30px') : (low ? 'top:68px;bottom:8px' : 'top:98px;bottom:22px')};overflow-y:auto;
       display:flex;flex-direction:column;gap:8px;padding-right:4px`);
     p.appendChild(content);
     if (shop) this.renderTabs(p);
@@ -204,10 +213,10 @@ export class GameMenu {
   }
 
   renderTabs(p) {
-    this.shopLeaves = el('div', `position:absolute;left:16px;top:10px;width:110px;height:32px;border-radius:12px;background:rgb(88,200,80);border:2px solid ${INK};
+    this.shopLeaves = el('div', `position:absolute;left:16px;top:${short() ? 5 : 10}px;width:110px;height:32px;border-radius:12px;background:rgb(88,200,80);border:2px solid ${INK};
       box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:20px;${capStyle};-webkit-text-stroke:1px ${INK}`, '🍃 ' + this.wallet.get());
     p.appendChild(this.shopLeaves);
-    const bar = el('div', `position:absolute;left:20px;right:20px;top:52px;height:42px;border-bottom:3px solid ${css(C.text)};display:flex;gap:6px;align-items:flex-end`);
+    const bar = el('div', `position:absolute;left:20px;right:20px;top:${short() ? 42 : 52}px;height:${short() ? 38 : 42}px;border-bottom:3px solid ${css(C.text)};display:flex;gap:6px;align-items:flex-end`);
     for (const t of SHOP_TABS) {
       const on = t.page === this.page;
       const b = el('button', `width:calc(25% - 5px);height:${on ? 100 : 86}%;border:0;border-radius:12px 12px 0 0;background:${css(on ? C.text : C.panel)};
@@ -231,15 +240,21 @@ export class GameMenu {
     this.content.appendChild(l);
     return l;
   }
-  cardGrid() { const g = el('div', `display:grid;grid-template-columns:repeat(${innerWidth < 560 ? 2 : 4},1fr);gap:8px;flex:none`); this.content.appendChild(g); return g; }
+  // as many cards side by side as fit, in even rows
+  cardGrid(count) {
+    const most = Math.max(2, Math.floor((this.content.clientWidth + 4) / ((short() ? 92 : 150) + 8))), rows = Math.ceil(count / most);
+    const g = el('div', `display:grid;grid-template-columns:repeat(${Math.ceil(count / rows)},minmax(0,1fr));gap:8px;flex:none`); this.content.appendChild(g); return g;
+  }
+  // two menu rows beside each other on short screens
+  pair(a, b) { if (!short()) return; const w = el('div', 'display:flex;gap:8px;flex:none;align-items:stretch'); a.before(w); w.append(a, b); a.style.flex = '3 1 0'; b.style.flex = '2 1 0'; a.style.width = b.style.width = 'auto'; }
   shopCard(grid, icon, name, sub, color, price, buyable, onClick) {
-    const card = el('button', `position:relative;height:110px;border-radius:12px;background:${css(lerp(color, C.bg, 0.45))};border:2px solid ${css(color)};
-      box-sizing:border-box;cursor:pointer;padding:0;overflow:hidden`);
-    card.appendChild(el('div', 'position:absolute;left:0;right:0;top:4px;height:30px;font-size:26px;line-height:30px;text-align:center', icon));
-    card.appendChild(el('div', `position:absolute;left:4px;right:4px;top:36px;height:17px;font-size:15px;line-height:17px;text-align:center;white-space:nowrap;overflow:hidden;${capStyle};-webkit-text-stroke:1px ${INK}`, name));
-    if (sub) card.appendChild(el('div', `position:absolute;left:5px;right:5px;top:54px;height:26px;font:700 12px/13px ${GOTHAM};color:#fff;text-align:center;overflow:hidden`, sub));
-    card.appendChild(el('div', `position:absolute;left:8px;right:8px;bottom:5px;height:22px;border-radius:12px;border:2px solid ${INK};box-sizing:border-box;
-      background:${buyable ? 'rgb(88,200,80)' : 'rgb(120,135,150)'};font-size:14px;line-height:18px;text-align:center;white-space:nowrap;overflow:hidden;${capStyle};-webkit-text-stroke:1px ${INK}`, price));
+    const card = el('button', `display:flex;flex-direction:column;align-items:center;gap:2px;min-height:110px;border-radius:12px;background:${css(lerp(color, C.bg, 0.62))};border:2px solid ${css(color)};
+      box-sizing:border-box;cursor:pointer;padding:3px 5px 5px;overflow:hidden`);
+    card.appendChild(el('div', short() ? 'height:24px;font-size:20px;line-height:24px' : 'height:30px;font-size:26px;line-height:30px', icon));
+    card.appendChild(el('div', `font-size:15px;line-height:16px;text-align:center;${capStyle};-webkit-text-stroke:0`, name));
+    if (sub) card.appendChild(el('div', `font:700 12.5px/14px ${GOTHAM};color:#fff;text-align:center`, sub));
+    card.appendChild(el('div', `margin-top:auto;width:calc(100% - 4px);height:24px;flex:none;border-radius:12px;border:2px solid ${INK};box-sizing:border-box;
+      background:${buyable ? 'rgb(88,200,80)' : 'rgb(120,135,150)'};font-size:clamp(12px,1.7vw,14px);line-height:20px;text-align:center;white-space:nowrap;overflow:hidden;${capStyle};-webkit-text-stroke:0`, price));
     card.onclick = onClick;
     grid.appendChild(card);
     return card;
@@ -248,20 +263,21 @@ export class GameMenu {
   // ---------- Trails ----------
   renderTrails() {
     const cat = this.catalog;
-    this.label('🌈 Bold trails that follow you everywhere you walk.', 15);
+    if (!short()) this.label('🌈 Bold trails that follow you everywhere you walk.', 15);
     let total = 0, rare = 0, top = 0;
     for (const e of Object.values(cat)) if (e.kind === 'cosmetic' && e.crateWeight) top = Math.max(top, e.price);
     for (const e of Object.values(cat)) if (e.kind === 'cosmetic' && e.crateWeight) { total += e.crateWeight; if (e.price >= top) rare += e.crateWeight; }
-    this.row(`🌈  MYSTERY TRAIL CRATE — ${cat.trailCrate.price} Leaves\nWin a random trail! ${top}-Leaf trails: ${rare} in ${total} • Repeat? Get ${Math.floor(cat.trailCrate.price / 4)} Leaves back`,
+    const crate = this.row(`🌈  MYSTERY TRAIL CRATE — ${cat.trailCrate.price} Leaves\nWin a random trail! ${top}-Leaf trails: ${rare} in ${total} • Repeat? Get ${Math.floor(cat.trailCrate.price / 4)} Leaves back`,
       () => this.crate('trailCrate'), [150, 200, 255], 52);
     const owned = Wallet.trails(), eq = this.trails.equipped;
     const on = eq && cat[eq] && owned.has(eq);
     const u = this.row(on ? `🚫  Unequip trail (wearing ${cat[eq].name})` : 'No trail on right now. Pick one below!', on ? () => this.equip('') : null, on ? C.gold : [150, 165, 175], 36);
     u.style.minHeight = '36px';
-    const grid = this.cardGrid();
+    this.pair(crate, u);
+    const grid = this.cardGrid(TRAIL_ORDER.length);
     for (const id of TRAIL_ORDER) {
       const item = cat[id], has = owned.has(id), [icon, color, sub] = TRAIL_CARD[id];
-      this.shopCard(grid, icon, item.name, sub, color, has ? 'Owned • Equip' : '🍃 ' + item.price, !has, () => (has ? this.equip(id) : this.buy(id)));
+      this.shopCard(grid, icon, item.name, sub, color, has ? (short() ? 'Equip' : 'Owned • Equip') : '🍃 ' + item.price, !has, () => (has ? this.equip(id) : this.buy(id)));
     }
   }
   equip(id) {
@@ -321,15 +337,15 @@ export class GameMenu {
   // ---------- Power Ups ----------
   renderPowerUps() {
     const cat = this.catalog;
-    this.label('⚡ Power-ups help you on the courses. Spend your Leaves!', 15);
-    const grid = this.cardGrid();
+    if (!short()) this.label('⚡ Power-ups help you on the courses. Spend your Leaves!', 15);
+    const grid = this.cardGrid(4);
     const tint = { speed: [255, 200, 90], jump: [130, 200, 255], life: [255, 150, 160] };
     for (const id of ['speed', 'jump', 'life']) {
       const it = cat[id];
       this.shopCard(grid, it.icon, it.name, it.desc, tint[id], '🍃 ' + it.price, true, () => this.boost(id));
     }
     this.shopCard(grid, '⏭', 'Stage Pass', `Jump to the next checkpoint (use it from SKIP). Owned: ${Wallet.passes}`, C.gold, '🍃 ' + cat.skipPass.price, true, () => this.buy('skipPass'));
-    this.label(this.earnLine, 15).style.textAlign = 'left';
+    this.label(this.earnLine, short() ? 13 : 15).style.textAlign = 'left';
   }
   // GameMenu server "boost"
   boost(id) {
@@ -347,17 +363,18 @@ export class GameMenu {
   renderDaily() {
     const d = this.daily(), now = Date.now() / 1000;
     const nextAt = d.lastClaimAt >= 0 ? d.lastClaimAt + DAILY.cooldown : now, claimed = now < nextAt, nextDay = d.cycle % 7 + 1;
-    this.label(`Leaves: ${this.wallet.get()}   |   Rewards claimed: ${d.claims}`, 17).style.textAlign = 'left';
-    const grid = el('div', `display:grid;grid-template-columns:repeat(${innerWidth < 560 ? 2 : 4},1fr);gap:8px;flex:none`);
+    const low = short(), top = this.label(`Leaves: ${this.wallet.get()}   |   Rewards claimed: ${d.claims}`, 17); top.style.textAlign = 'left'; top.style.alignSelf = 'center';
+    const grid = el('div', `display:grid;grid-template-columns:repeat(${low ? 7 : 4},minmax(0,1fr));gap:${low ? 5 : 8}px;flex:none`);
     this.content.appendChild(grid);
     for (let day = 1; day <= 7; day++) {
       const done = day <= d.cycle, next = day === nextDay;
       const status = done ? 'Claimed' : next ? 'Next' : day === 7 ? '+ permanent title' : 'Upcoming';
-      grid.appendChild(el('div', `height:92px;border-radius:12px;background:${css(DAILY.palette[day - 1])};${next ? `outline:3px solid ${css(C.gold)};outline-offset:-3px;` : ''}
-        padding:4px 6px;box-sizing:border-box;font:700 15px/20px ${GOTHAM};color:${css(C.text)};text-align:center`,
-      `<div>REWARD ${day}</div><div style="font-size:14px">${DAILY.names[day - 1]}</div><div style="font-size:16px">🍃 ${DAILY.rewards[day - 1]} Leaves</div><div style="font-size:13px">${status}</div>`));
+      grid.appendChild(el('div', `min-height:${low ? 84 : 92}px;border-radius:12px;background:${css(lerp(DAILY.palette[day - 1], C.bg, 0.22))};${next ? `outline:3px solid ${css(C.gold)};outline-offset:-3px;` : ''}
+        padding:4px ${low ? 2 : 6}px;box-sizing:border-box;font:700 ${low ? '12px/15px' : '15px/20px'} ${GOTHAM};color:${css(C.text)};text-align:center`,
+      `<div>${low ? 'DAY' : 'REWARD'} ${day}</div><div style="font-size:${low ? 11.5 : 14}px">${DAILY.names[day - 1]}</div><div style="font-size:${low ? 13 : 16}px">🍃 ${DAILY.rewards[day - 1]}${low ? '' : ' Leaves'}</div><div style="font-size:${low ? 11.5 : 13}px">${low && day === 7 && !done && !next ? '+ title' : status}</div>`));
     }
     const claim = this.row('', null, C.gold, 40);
+    if (low) { this.pair(top, claim); grid.before(claim.parentElement); }
     const tick = () => {
       const left = Math.max(0, Math.ceil(nextAt - Date.now() / 1000));
       if (claimed && left > 0) { claim.textContent = `Next reward in ${String(Math.floor(left / 3600)).padStart(2, '0')}:${String(Math.floor(left % 3600 / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`; claim.style.cursor = 'default'; return true; }
@@ -371,7 +388,7 @@ export class GameMenu {
     let note = claimed ? `${this.lastAward ? `+${this.lastAward} Leaves! ` : ''}Your next reward unlocks three hours after this claim.`
       : 'Claim a new reward every three hours. Seeds, progress and titles stay between visits.';
     if (d.guardian) note += ' Habitat Guardian title unlocked!';
-    this.label(note, 15);
+    this.label(note, low ? 13 : 15);
     this.message = 'Leaves are earned from courses and rewards, and spent in the BioForce shop.';
     this.notice.textContent = this.message;
   }
@@ -392,9 +409,9 @@ export class GameMenu {
     const odds = { Legendary: 0, Mythical: 0 }; let total = 0;
     for (const d of Object.values(designs)) { total += d.weight ?? 10; if (d.rarity in odds) odds[d.rarity] += d.weight ?? 10; }
     const price = this.catalog.crate.price;
-    this.row(`🎁  MYSTERY AVATAR CRATE — ${price} Leaves\nWin a random avatar! Legendary: ${odds.Legendary} in ${total} • Mythical: ${odds.Mythical} in ${total} • Repeat? Get ${Math.floor(price / 4)} back`,
+    const crate = this.row(`🎁  MYSTERY AVATAR CRATE — ${price} Leaves\nWin a random avatar! Legendary: ${odds.Legendary} in ${total} • Mythical: ${odds.Mythical} in ${total} • Repeat? Get ${Math.floor(price / 4)} back`,
       () => a.openCrate(), [255, 170, 220], 52);
-    this.row('🙂  Wear my own look — Free', () => a.wear(''), C.gold, 36);
+    this.pair(crate, this.row('🙂  Wear my own look — Free', () => a.wear(''), C.gold, 36));
     const holder = document.createElement('div');
     this.content.appendChild(holder);
     a.renderCards(holder);
@@ -403,7 +420,9 @@ export class GameMenu {
   // ---------- Settings ----------
   settings() { return Wallet.settings(); }
   renderSettings() {
-    const s = this.settings();
+    const s = this.settings(), low = short();
+    if (low) Object.assign(this.content.style, { display: 'grid', gridTemplateColumns: '1fr 1fr', alignContent: 'start' });   // the switches two by two
+    const wide = e => { if (low) { e.style.gridColumn = '1 / -1'; e.style.order = '1'; } return e; };
     this.row(`Biome ambience: ${this.audio.ambience ? 'ON' : 'OFF'}`, () => { this.audio.setAmbience(!this.audio.ambience); this.say('Settings saved.'); });
     this.row(`My visual effects: ${s.effects ? 'ON' : 'OFF'}`, () => {
       Save.set('setEffects', !s.effects);
@@ -417,13 +436,14 @@ export class GameMenu {
       const order = ['auto', 'high', 'low']; q.set(order[(order.indexOf(q.setting) + 1) % 3]); this.say('Settings saved.');
     });
     // Resolution, like a video player's quality menu
-    const res = el('div', `display:flex;align-items:center;gap:6px;flex:none;flex-wrap:wrap;justify-content:center`);
+    const res = el('div', `display:flex;align-items:center;gap:${low ? 4 : 6}px;flex:none;flex-wrap:wrap;justify-content:center`);
+    wide(res);
     res.appendChild(el('div', `font:700 17px/1 ${GOTHAM};color:rgb(${C.text});margin-right:4px`, 'Resolution:'));
     for (const v of RESOLUTIONS) {
       const on = q.resolution === v;
       const name = v === 'auto' ? 'Auto' : v + 'p';
-      const b = el('button', `min-height:38px;padding:0 12px;border-radius:10px;border:3px solid ${on ? 'rgb(255,213,108)' : 'rgba(255,255,255,.25)'};
-        background:${on ? 'rgb(40,150,90)' : 'rgb(45,60,66)'};color:#fff;font:700 16px/1 ${GOTHAM};cursor:pointer`, name);
+      const b = el('button', `min-height:${low ? 36 : 38}px;padding:0 ${low ? 8 : 12}px;border-radius:10px;border:3px solid ${on ? 'rgb(255,213,108)' : 'rgba(255,255,255,.25)'};
+        background:${on ? 'rgb(20,130,56)' : 'rgb(45,60,66)'};color:#fff;font:700 16px/1 ${GOTHAM};cursor:pointer`, name);
       b.onclick = () => { q.setResolution(v); this.say(v === 'auto' ? 'Resolution: Auto (360p, lower if your computer needs it).' : `Resolution: ${v}p.`); };
       res.appendChild(b);
     }
@@ -434,10 +454,10 @@ export class GameMenu {
     const showSpeed = () => { speed.textContent = `Now: ${q.fps || '…'} fps at ${q.drawnName} · Graphics chip: ${gpu.name}`; };
     showSpeed();
     const timer = setInterval(() => { if (!speed.isConnected) clearInterval(timer); else showSpeed(); }, 1000);
-    this.content.appendChild(speed);
+    this.content.appendChild(wide(speed));
     if (gpu.software) this.label('⚠ Your browser is not using your graphics chip, so the game will be very slow. Turn on "Use graphics acceleration when available" in your browser settings, then restart the browser.', 15, [255, 150, 120]);
     this.row(`Music: ${this.audio.music ? 'ON' : 'OFF'}`, () => { this.audio.setMusic(!this.audio.music); this.refreshMusic(); this.say('Settings saved.'); });
-    this.label('My visual effects turns your trail on or off. Graphics: Low is smoother on phones and older computers. Lower resolution (250p, 100p) runs faster but looks softer.', 16);
+    wide(this.label('My visual effects turns your trail on or off. Graphics: Low is smoother on phones and older computers. Lower resolution (250p, 100p) runs faster but looks softer.', low ? 13 : 16));
   }
 
   // ---------- Rate ----------
@@ -498,18 +518,18 @@ export class GameMenu {
     const secs = Save.get('playSeconds', 0);
     const mine = { Leaves: this.wallet.get() + ' 🍃', Playtime: `${Math.floor(secs / 3600)}h ${String(Math.floor(secs % 3600 / 60)).padStart(2, '0')}m`,
       Tasks: String(Save.get('ecoTasks', 0)), Quiz: String(Save.get('quizRight', 0)) };
-    const grid = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none');
+    const grid = el('div', `display:grid;grid-template-columns:repeat(${short() ? 4 : 2},minmax(0,1fr));gap:${short() ? 6 : 10}px;flex:none`);
     this.content.appendChild(grid);
-    const h = Math.round(Math.min(Math.max((this.content.clientHeight - 14) / 2, 150), 340));
+    const h = short() ? Math.max(this.content.clientHeight - 2, 140) : Math.round(Math.min(Math.max((this.content.clientHeight - 14) / 2, 150), 340));
     for (const b of LB_BOARDS) {
       const card = el('div', `position:relative;height:${h}px;border-radius:12px;background:rgb(22,52,44);border:3px solid rgb(255,214,80);box-sizing:border-box`);
-      card.appendChild(el('div', `position:absolute;left:8px;right:8px;top:3%;height:12%;display:flex;align-items:center;justify-content:center;font-size:clamp(12px,${h / 13}px,26px);
+      card.appendChild(el('div', `position:absolute;left:8px;right:8px;top:3%;height:12%;display:flex;align-items:center;justify-content:center;font-size:clamp(12px,${short() ? Math.min(h / 13, innerWidth / 62) : h / 13}px,26px);
         color:rgb(190,255,170);font-family:${FONT};-webkit-text-stroke:1px ${INK};paint-order:stroke fill;white-space:nowrap`, b.title));
       const medals = ['🥇', '🥈', '🥉', '4', '5'];
       for (let r = 0; r < 5; r++) {
         const you = r === 0;
         card.appendChild(el('div', `position:absolute;left:4%;width:92%;top:${18 + r * 15.5}%;height:13%;border-radius:10px;background:rgb(14,36,30);border:1px solid rgb(255,214,80);
-          box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 8px;font-family:${FONT};font-size:clamp(11px,${h / 16}px,20px);white-space:nowrap;overflow:hidden`,
+          box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 8px;font-family:${FONT};font-size:clamp(11.5px,${short() ? Math.min(h / 16, innerWidth / 52) : h / 16}px,20px);white-space:nowrap;overflow:hidden`,
         `<span style="width:12%">${medals[r]}</span><span style="flex:1;color:rgb(255,214,80)">${you ? 'You' : '—'}</span><span style="color:rgb(170,255,150)">${you ? mine[b.kind] : ''}</span>`));
       }
       grid.appendChild(card);

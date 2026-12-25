@@ -23,7 +23,7 @@ export class SpeciesBookPage {
     this.missions = missions;
     this.Book = Book; this.hunt = hunt;
     this.shade = div('position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:55;align-items:center;justify-content:center');
-    this.panel = div(`position:relative;width:min(660px,calc(100vw - 64px));height:min(560px,calc(100vh - 96px));background:${css(C.bg)};
+    this.panel = div(`position:relative;width:100px;height:100px;background:${css(C.bg)};
       border-radius:12px;color:${C.text};font:700 17px system-ui,sans-serif;box-sizing:border-box`);
     this.title = div('position:absolute;left:60px;right:60px;top:0;height:48px;line-height:48px;text-align:center;white-space:nowrap;overflow:hidden;font:700 26px system-ui,sans-serif');
     this.close = document.createElement('button');
@@ -44,7 +44,12 @@ export class SpeciesBookPage {
   hide() { this.shade.style.display = 'none'; }
 
   render() {
-    const B = this.Book, set = this.hunt.found, n = set.size;
+    const B = this.Book, set = this.hunt.found, n = set.size, low = innerHeight < 560;
+    // wide window, up to 5 cards in a row like the game; phones use the whole screen
+    Object.assign(this.panel.style, low ? { width: 'min(1100px,calc(100vw - 16px))', height: 'calc(100vh - 12px)' } : { width: 'min(1000px,calc(100vw - 64px))', height: 'min(860px,calc(100vh - 64px))' });
+    this.title.style.height = this.title.style.lineHeight = (low ? 40 : 48) + 'px';
+    Object.assign(this.notice.style, { top: (low ? 38 : 48) + 'px', height: (low ? 24 : 42) + 'px', fontSize: (low ? 13 : 15) + 'px' });
+    Object.assign(this.content.style, { top: (low ? 64 : 92) + 'px', bottom: (low ? 8 : 16) + 'px' });
     this.title.textContent = `📖 SPECIES BOOK • ${n}/${B.Total}`;
     this.title.style.fontSize = '26px';
     this.notice.textContent = 'Touch the glowing ❓ bubbles on the courses to discover real species. Tap a card to read it.';
@@ -61,15 +66,15 @@ export class SpeciesBookPage {
       this.content.appendChild(div(`flex:none;height:28px;line-height:28px;overflow:hidden;font:700 18px system-ui,sans-serif;white-space:pre;color:${css(lerp(rgb(b.color), [255, 255, 255], 0.35))}`,
         `${b.title}   ${got}/${total}${got >= total ? '   ✅ Page complete' : ''}`));
       this.content.lastChild.dataset.fit = '';
-      const grid = div('flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px');
+      const grid = div(`flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(${low ? 116 : 150}px,1fr));gap:8px`);
       for (const sp of B.List) {
         if (sp.biome !== b.key) continue;
         const r = B.Rarity[sp.level], col = rgb(r.color), have = set.has(sp.id);
         const card = div(`position:relative;height:86px;border-radius:12px;box-sizing:border-box;cursor:pointer;
-          background:${have ? css(lerp(col, C.bg, 0.45)) : 'rgb(30,48,56)'};border:2px solid ${have ? css(col) : 'rgb(70,90,100)'}`,
+          background:${have ? css(lerp(col, C.bg, 0.62)) : 'rgb(30,48,56)'};border:2px solid ${have ? css(col) : 'rgb(70,90,100)'}`,
           `<div style="position:absolute;left:0;right:0;top:4px;height:38px;font-size:30px;display:flex;align-items:center;justify-content:center">${have ? sp.icon : '❓'}</div>
            <div style="position:absolute;left:4px;right:4px;top:44px;height:18px;font-size:16px;text-align:center;${capStyle}" data-fit>${have ? sp.name : '???'}</div>
-           <div style="position:absolute;left:4px;right:4px;top:64px;height:14px;font-size:12px;text-align:center;${capStyle};text-overflow:clip;color:${css(col)}" data-fit>${r.name} • ${sp.level} course</div>`);
+           <div style="position:absolute;left:4px;right:4px;top:64px;height:14px;font-size:12px;text-align:center;${capStyle};text-overflow:clip;color:${css(col)}" data-fit>${r.name} • ${sp.level}${low ? '' : ' course'}</div>`);
         card.onclick = () => {
           detail.textContent = have ? `${sp.icon}  ${sp.name}: ${sp.fact}\n💚 How you can help: ${sp.help}`
             : `❓ Still hidden! Look above checkpoint ${sp.stage} of the ${b.title.replace(/^\S+\s/, '')} ${sp.level} course.`;

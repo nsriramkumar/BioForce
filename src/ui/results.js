@@ -85,7 +85,7 @@ export class TrailChoice {
     this.trail.onclick = choose('trail'); this.nextB.onclick = choose('next'); this.hub.onclick = choose('hub');
     addEventListener('resize', () => this.fit());
   }
-  fit() { this.panel.style.transform = `scale(${Math.min(1, Math.max(0.55, Math.min((innerWidth - 24) / 440, (innerHeight - 80) / 380)))})`; }
+  fit() { this.panel.style.flex = 'none'; this.panel.style.transform = `scale(${Math.min(1, Math.max(0.55, Math.min((innerWidth - 24) / 440, (innerHeight - 20) / (this.panel.offsetHeight || 380))))})`; }
   hide() { this.gui.style.display = 'none'; this.cb = null; clearTimeout(this.timer); }
 
   // data = { trailDone, trailLeaves, nextDifficulty, celebrate }, delay before it shows (celebration and rating pop-ups first)
