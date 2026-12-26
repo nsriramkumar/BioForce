@@ -28,4 +28,4 @@ Pick the **CITY** portal, read the biome intro, choose **Easy**, finish the 5 st
 - `assets/` – the City model, fonts and biome pictures
 - `vendor/three/` – three.js (MIT licence)
 
-Fonts: Fredoka One and Montserrat (SIL Open Font Licence).
+Fonts: Fredoka One and Montserrat (SIL Open Font Licence, text in `assets/fonts/OFL.txt`).

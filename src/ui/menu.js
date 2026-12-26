@@ -19,6 +19,18 @@ const FONT = "'Fredoka One','Fredoka',system-ui,sans-serif";
 const GOTHAM = "'Gotham','Montserrat',system-ui,sans-serif";
 const css = a => `rgb(${a[0]},${a[1]},${a[2]})`;
 const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+// the brighter and the deeper colour of a tile, a small step round the colour circle to each side
+function twoTone([r, g, b]) {
+  const v = Math.max(r, g, b), d = v - Math.min(r, g, b), sat = v ? d / v : 0;
+  const hue = (d === 0 ? 0 : v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6;
+  const shade = (turn, s, l) => {
+    const h = (((hue + turn) % 1 + 1) % 1) * 6, S = Math.min(1, sat * s), V = Math.min(255, v * l);
+    const f = n => { const k = (n + h) % 6; return Math.round(V - V * S * Math.max(0, Math.min(k, 4 - k, 1))); };
+    return [f(5), f(3), f(1)];
+  };
+  const warm = hue > 0.03 && hue < 0.2;                     // orange and gold turn to red, not to green
+  return [shade(warm ? 0.03 : -0.05, 0.72, 1.3), shade(warm ? -0.045 : 0.05, 1.18, 0.74)];
+}
 const capStyle = `color:#fff;font-family:${FONT};-webkit-text-stroke:2px ${INK};paint-order:stroke fill`;
 function el(tag, style, html = '') { const e = document.createElement(tag); e.style.cssText = style; e.innerHTML = html; return e; }
 // phones (always sideways) and very low windows: tighter bars and more cards side by side, so little or nothing scrolls
@@ -86,24 +98,28 @@ export class GameMenu {
     dock.appendChild(this.grid);
     this.tiles = {};
     for (const [id, icon, text, color, order, where] of TILES) {
-      // the raised button of the Roblox game (UITheme.iconTile): it sinks when pressed, and the word sits on its own dark label
+      // the raised button of the Roblox game (UITheme.iconTile, look of 2026-12-26): two bright colours in a white frame, a big icon
+      // that stands out over the top edge, two small stars, and the word on its own dark label. It sinks when pressed.
       const white = [255, 255, 255], ink = [18, 32, 40];
+      const [light, deep] = twoTone(color);
       const b = el('button', `position:relative;width:68px;height:68px;padding:0;border:0;background:none;cursor:pointer;order:${order};transition:transform .16s cubic-bezier(.3,1.6,.5,1)`);
-      b.innerHTML = `<div style="position:absolute;left:0;top:5px;width:68px;height:52px;border-radius:18px;background:${css(lerp(color, ink, 0.5))};box-shadow:0 0 0 2.5px ${INK}"></div>
-        <div class="face" style="position:absolute;left:0;top:0;width:68px;height:52px;border-radius:18px;overflow:hidden;transition:transform .12s,box-shadow .16s;
-          box-shadow:0 0 0 2.5px ${INK};background:linear-gradient(162deg,${css(lerp(color, white, 0.38))},${css(color)} 50%,${css(lerp(color, ink, 0.22))})">
-          <div style="position:absolute;left:12px;top:4px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.24)"></div>
-          <div style="position:absolute;left:5px;top:3px;right:5px;height:46%;border-radius:14px;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.03))"></div>
-          <div style="position:absolute;inset:1.5px;border-radius:16px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75)"></div>
-          <div class="ic" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px;padding-bottom:3px;box-sizing:border-box;filter:drop-shadow(0 2px 1px rgba(10,20,30,.35))">${icon}</div></div>
-        <div class="badge" style="display:none;position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:rgb(205,35,50);border:2px solid ${INK};
+      b.innerHTML = `<div style="position:absolute;left:-1px;top:4px;width:70px;height:54px;border-radius:20px;background:${css(lerp(deep, ink, 0.55))};box-shadow:0 0 0 2px ${INK}"></div>
+        <div class="face" style="position:absolute;left:0;top:0;width:68px;height:52px;border-radius:18px;transition:transform .12s,box-shadow .16s;
+          box-shadow:0 0 0 2.5px #fff;background:linear-gradient(150deg,${css(light)},${css(color)} 48%,${css(deep)})">
+          <div style="position:absolute;left:9px;top:0;width:50px;height:50px;border-radius:50%;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,0))"></div>
+          <div style="position:absolute;left:5px;top:3px;right:5px;height:46%;border-radius:14px;background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.03))"></div>
+          <div style="position:absolute;inset:2px;border-radius:16px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8)"></div>
+          <div style="position:absolute;left:17px;bottom:5px;width:34px;height:8px;border-radius:50%;background:rgba(18,32,40,.26)"></div>
+          <svg viewBox="0 0 68 52" width="68" height="52" style="position:absolute;left:0;top:0" fill="#fff"><path d="M9 5.5l1.5 3.6 3.6 1.5-3.6 1.5L9 15.700l-1.500-3.600L3.900 10.600l3.600-1.500z"/><path d="M60 27l1.100 2.700 2.700 1.100-2.700 1.100L60 34.600l-1.100-2.700-2.700-1.100 2.700-1.100z" opacity=".9"/></svg>
+          <div class="ic" style="position:absolute;left:0;right:0;top:-7px;height:52px;display:flex;align-items:center;justify-content:center;font-size:37px;box-sizing:border-box;filter:drop-shadow(0 2.5px 1.5px rgba(10,20,30,.4))">${icon}</div></div>
+        <div class="badge" style="display:none;position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:rgb(205,35,50);border:2px solid #fff;
           box-sizing:border-box;font:13px ${FONT};color:#fff;line-height:18px">!</div>
-        <div style="position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);padding:0 4px;height:1.4em;line-height:1.4em;border-radius:9px;white-space:nowrap;
-          font-family:${FONT};font-size:15px;color:#fff;background:${css(lerp(ink, color, 0.12))};box-shadow:0 0 0 1.5px ${css(lerp(color, white, 0.3))}">${text}</div>`;
+        <div style="position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);padding:0 5px;height:1.4em;line-height:1.4em;border-radius:9px;white-space:nowrap;
+          font-family:${FONT};font-size:15px;color:#fff;background:${css(lerp(ink, deep, 0.3))};box-shadow:0 0 0 1.5px ${css(lerp(color, white, 0.3))}">${text}</div>`;
       const face = b.querySelector('.face'), glow = css(lerp(color, white, 0.35));
-      const pose = (size, down, light) => {
+      const pose = (size, down, lit) => {
         b.style.transform = size === 1 ? '' : `scale(${size})`; face.style.transform = down ? `translateY(${down}px)` : '';
-        face.style.boxShadow = `0 0 0 2.5px ${INK}` + (light ? `,0 0 0 7px ${glow.replace('rgb(', 'rgba(').replace(')', ',.5)')}` : '');
+        face.style.boxShadow = '0 0 0 2.5px #fff' + (lit ? `,0 0 0 7px ${glow.replace('rgb(', 'rgba(').replace(')', ',.5)')}` : '');
       };
       b.onpointerenter = () => pose(1.07, -1, true);
       b.onpointerleave = () => pose(1, 0, false);
@@ -143,7 +159,7 @@ export class GameMenu {
   fitDock() {
     const touch = matchMedia('(pointer: coarse)').matches;
     // the dock is drawn smaller on small screens: its captions grow a little so they stay readable
-    const captions = s => { for (const b of Object.values(this.tiles)) b.lastElementChild.style.fontSize = Math.min(22, Math.max(15, 11.5 / s)) + 'px'; };
+    const captions = s => { for (const b of Object.values(this.tiles)) { const c = b.lastElementChild, px = Math.min(22, Math.max(15, 11.5 / s)); c.style.fontSize = px + 'px'; const room = 68 + (matchMedia('(pointer: coarse)').matches ? 16 : 14) - 5; if (c.offsetWidth > room) c.style.fontSize = Math.max(11, (px * (room - 10)) / (c.offsetWidth - 10)).toFixed(1) + 'px'; } };
     const h = innerHeight, w = innerWidth;
     const low = !touch && h < 560; // short computer windows: three columns, so the tiles and their words stay big enough
     const cols = touch || low ? 3 : 2, gap = touch ? 16 : 14, topGap = touch ? 8 : gap, TILE = 68, BAL = 44;
@@ -493,7 +509,7 @@ export class GameMenu {
     const stars = [];
     const paint = n => stars.forEach((s, i) => { s.style.color = i < n ? 'rgb(255,205,60)' : 'rgb(95,110,120)'; });
     for (let i = 1; i <= 5; i++) {
-      const s = el('button', `width:${size}px;height:${size}px;border:0;background:none;padding:0;font:700 ${size}px/1 ${GOTHAM};cursor:pointer`, '★');
+      const s = el('button', `width:${size}px;height:${size}px;border:0;background:none;padding:0;font:700 ${size}px/1 ${GOTHAM};cursor:pointer`, '★'); s.dataset.keepColor = '';
       s.onpointerenter = () => paint(i); s.onpointerleave = () => paint(row.picked || 0);
       s.onclick = () => { row.picked = i; paint(i); onPick(i); };
       stars.push(s); row.appendChild(s);

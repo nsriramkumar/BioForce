@@ -491,3 +491,12 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
 - Every right answer still pays +25, whatever the score, and now at once, so leaving in the middle keeps those Leaves.
 - The results page lists Level and Quiz, or says how much a pass would add. Same in the Roblox game.
 - Checked through the real quiz screens: left after 3 questions, 1/5, 3/5, 4/5, 5/5, Restart Quiz; 1280x720 and 667x375.
+
+## 2026-12-26 (night): one text colour on all pop-ups, new menu tiles, no repeated stages
+- Every word on cards, buttons and pop-ups is white; pale card colours became deep shades (`src/ui/readable.js`). Only stars keep
+  their gold. Same rule as in the Roblox game.
+- Menu tiles have the newest Roblox look: two bright colours in a white frame, big icon, small stars, word on its own label.
+  Neighbouring labels never touch, also in narrow windows.
+- Stage names and questions follow the Roblox game: no two stages teach the same thing.
+- The fonts' licence text is included (`assets/fonts/OFL.txt`).
+- Checked with tools/qa_views.js: 141-144 screens each at 667x375, 844x390 and 1024x768, plus tutorial and title.

@@ -410,7 +410,7 @@ export class Hub {
       return b;
     };
     // stars you have are gold, stars still to get keep the colour of the words
-    const starLine = n => (n ? `<span style="color:rgb(255,214,60)">${'★'.repeat(n)}</span>` : '') + '☆'.repeat(3 - n);
+    const starLine = n => (n ? `<span data-keep-color style="color:rgb(255,214,60)">${'★'.repeat(n)}</span>` : '') + '☆'.repeat(3 - n);
     diffs.forEach(([d, label, color], i) => {
       const locked = i + 1 > unlocked;
       const best = stars['ModernCity_' + d] || 0, saved = this.progress.resume?.('ModernCity_' + d);

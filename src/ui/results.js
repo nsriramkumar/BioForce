@@ -51,7 +51,7 @@ export class StarsCard {
     this.foot.textContent = n < 3 ? `Best: ${'⭐'.repeat(best)}  ·  Replay to collect all 3!` : 'All 3 stars! 3 stars on all 3 courses of a biome = +500 🍃';
     this.stars.forEach((s, i) => {
       s.style.transition = 'none'; s.style.opacity = '0'; s.style.transform = 'scale(.3)';
-      s.textContent = i < n ? '⭐' : '☆'; s.style.color = i < n ? 'rgb(255,200,40)' : 'rgb(170,170,180)';
+      s.textContent = i < n ? '⭐' : '☆'; s.dataset.keepColor = ''; s.style.color = i < n ? 'rgb(255,200,40)' : 'rgb(170,170,180)';
     });
     const k = this.scale();
     Object.assign(this.card.style, { transition: 'none', left: '50%', top: '12px', transform: `translateX(-50%) scale(${k})`, transformOrigin: 'top center', display: 'flex' });
