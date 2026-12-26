@@ -11,7 +11,7 @@ import { buildParts, shapeGeometry, materialFor } from '../world/parts.js';
 import { partTriangles, meshFromTriangles } from '../world/collision.js';
 
 export const ROUTE_STYLES = { // CourseExpansion THEME.ModernCity.names, ICON and STARS
-  Islands: ['🏝', 'Rooftop Hop', 1], Drift: ['🛶', 'Hover Pads', 2], Bounce: ['🦘', 'Spring Roofs', 3],
+  Islands: ['🏝️', 'Rooftop Hop', 1], Drift: ['🛶', 'Hover Pads', 2], Bounce: ['🦘', 'Spring Roofs', 3],
   Spin: ['🌀', 'Turntables', 3], Rise: ['↕', 'Window Lifts', 2],
 };
 const ACCENT = 'rgb(60,230,255)';          // THEME.ModernCity.accent
@@ -121,7 +121,7 @@ export class CourseRuntime {
     for (const l of c.labels) {
       billboards.add({
         pos: l.pos, offset: [0, l.up, 0], px: [210, 48], maxDistance: l.max,
-        el: el(l.text.replace('\n', '<br>'), 'display:flex;align-items:center;justify-content:center;text-align:center;background:rgba(22,29,34,.8);color:#fff;font:700 13px system-ui,sans-serif;line-height:1.15;padding:2px 4px;box-sizing:border-box'),
+        el: el(l.text.replace('\n', '<br>'), 'display:flex;align-items:center;justify-content:center;text-align:center;background:rgba(22,29,34,.8);color:#fff;font:700 13px Gotham,Montserrat,system-ui,sans-serif;line-height:1.15;padding:2px 4px;box-sizing:border-box'),
       });
     }
 

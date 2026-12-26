@@ -32,7 +32,7 @@ export class Gear {
       box-sizing:border-box;flex:none;transform-origin:50% 50%`);
     this.panel.innerHTML = `
       <div style="position:absolute;left:20px;top:14px;right:80px;height:40px;font:32px ${FONT};color:rgb(255,224,120);display:flex;align-items:center">🧭 EXPLORER GEAR</div>
-      <div class="sub" style="position:absolute;left:20px;top:56px;right:20px;height:22px;font:700 16px system-ui,sans-serif;color:rgb(220,240,230);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+      <div class="sub" style="position:absolute;left:20px;top:56px;right:20px;height:22px;font:700 16px Gotham,Montserrat,system-ui,sans-serif;color:rgb(220,240,230);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
       <button class="x" style="position:absolute;right:14px;top:14px;width:44px;height:40px;border:2px solid ${INK};border-radius:12px;background:rgb(255,213,108);font:26px ${FONT};color:${INK};cursor:pointer">X</button>
       <div class="list" style="position:absolute;left:20px;right:20px;top:92px;bottom:16px;display:flex;flex-direction:column;gap:10px"></div>`;
     this.shade.appendChild(this.panel);
@@ -46,7 +46,7 @@ export class Gear {
       const card = div(`position:relative;height:98px;flex:none;background:rgb(30,70,70);border:3px solid ${col};border-radius:16px;box-sizing:border-box`,
         `<div class="ib" style="position:absolute;left:10px;top:10px;width:78px;height:78px;background:${col};border:3px solid ${INK};border-radius:16px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:50px">${g.icon}</div>
          <div style="position:absolute;left:100px;top:8px;right:130px;height:28px;font:25px ${FONT};color:#fff;white-space:nowrap">${g.name}</div>
-         <div class="ab" style="position:absolute;left:100px;top:36px;right:10px;height:44px;font:700 16px/1.15 system-ui,sans-serif;color:rgb(225,240,232);overflow:hidden"></div>
+         <div class="ab" style="position:absolute;left:100px;top:36px;right:10px;height:44px;font:700 16px/1.15 Gotham,Montserrat,system-ui,sans-serif;color:rgb(225,240,232);overflow:hidden"></div>
          <div class="st" style="position:absolute;right:10px;top:10px;width:120px;height:26px;border-radius:13px;font:18px ${FONT};color:${INK};display:flex;align-items:center;justify-content:center"></div>
          <div style="position:absolute;left:100px;right:10px;top:82px;height:8px;border-radius:6px;background:rgb(50,80,80)"><div class="bar" style="height:100%;border-radius:6px;background:${col}"></div></div>`);
       this.panel.querySelector('.list').appendChild(card);
@@ -102,7 +102,7 @@ export class Gear {
       box-sizing:border-box;display:none;z-index:72;pointer-events:none;transform-origin:50% 0`,
       `<div class="i" style="position:absolute;left:14px;top:13px;width:90px;height:90px;font-size:68px;display:flex;align-items:center;justify-content:center"></div>
        <div class="t" style="position:absolute;left:112px;top:12px;right:12px;height:34px;font:24px ${FONT};color:${INK};white-space:nowrap;overflow:hidden"></div>
-       <div class="b" style="position:absolute;left:112px;top:48px;right:12px;height:56px;font:700 16px/1.25 system-ui,sans-serif;color:rgb(40,60,70)"></div>`);
+       <div class="b" style="position:absolute;left:112px;top:48px;right:12px;height:56px;font:700 16px/1.25 Gotham,Montserrat,system-ui,sans-serif;color:rgb(40,60,70)"></div>`);
     document.body.appendChild(this.toast);
   }
   celebrate(g) {

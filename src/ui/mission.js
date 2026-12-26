@@ -27,14 +27,14 @@ export class MissionTracker {
         <div class="title" style="font:19px ${FONT};color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
         <div class="dots" style="display:flex;gap:5px;flex:none"></div></div>
       <div class="icon" style="position:absolute;left:10px;top:40px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:38px"></div>
-      <div class="time" style="position:absolute;left:70px;top:40px;right:10px;height:18px;font:700 15px system-ui,sans-serif;color:rgb(120,100,70);white-space:nowrap"></div>
+      <div class="time" style="position:absolute;left:70px;top:40px;right:10px;height:18px;font:700 15px Gotham,Montserrat,system-ui,sans-serif;color:rgb(120,100,70);white-space:nowrap"></div>
       <div class="text" style="position:absolute;left:70px;top:58px;right:10px;font:17px/1.15 ${FONT}"></div>
-      <div class="hint" style="position:absolute;left:12px;top:104px;right:12px;height:24px;font:700 15px system-ui,sans-serif;color:rgb(90,90,110);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>`;
+      <div class="hint" style="position:absolute;left:12px;top:104px;right:12px;height:24px;font:700 15px Gotham,Montserrat,system-ui,sans-serif;color:rgb(90,90,110);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>`;
     this.root.appendChild(this.card);
 
     this.toast = div(`position:absolute;width:420px;min-height:84px;border:3px solid;border-radius:16px;box-sizing:border-box;padding:6px 12px 8px;
       text-align:center;display:none;transition:none`);
-    this.toast.innerHTML = `<div class="head" style="font:20px ${FONT}"></div><div class="body" style="font:500 15px/1.25 system-ui,sans-serif;color:${INK};margin-top:2px"></div>`;
+    this.toast.innerHTML = `<div class="head" style="font:20px ${FONT}"></div><div class="body" style="font:500 15px/1.25 Gotham,Montserrat,system-ui,sans-serif;color:${INK};margin-top:2px"></div>`;
     this.root.appendChild(this.toast);
 
     this.h = 140; this.current = null; this.docked = false; this.toastToken = 0; this.dockToken = 0;

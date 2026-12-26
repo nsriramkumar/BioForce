@@ -1,7 +1,7 @@
 // The City litter clean-up, a port of BioForce's ServerScriptService.CityEco and CityEcoClient:
 //  - litter on the courses (6 / 8 / 10 pieces): walk up and pick it up (E, within 10 studs)
 //  - carry up to 3 pieces, then drop each into the right bin at a sorting station
-//    (♻ Recycle / 🌱 Compost / 🗑 Trash, within 7 studs). Milk jugs need a rinse at the 🚰 tap first (hold 1 s).
+//    (♻️ Recycle / 🌱 Compost / 🗑️ Trash, within 7 studs). Milk jugs need a rinse at the 🚰 tap first (hold 1 s).
 //  - +25 Leaves for each piece sorted right, +5 more for the last piece of a course
 //  - a sorting station beside every checkpoint and at the finish
 // Like the Roblox server, what you picked up and sorted lasts for this visit (a page reload starts fresh).
@@ -201,7 +201,7 @@ export class CityEco {
       border:4px solid ${INK};border-radius:18px;box-sizing:border-box;display:none;z-index:21;pointer-events:none`,
       `<div class="ic" style="position:absolute;left:6px;top:5px;width:60px;height:60px;display:flex;align-items:center;justify-content:center;font-size:40px"></div>
        <div class="t" style="height:26px;font:20px ${FONT};color:${INK};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
-       <div class="b" style="font:500 16px/1.2 system-ui,sans-serif;color:rgb(60,55,80)"></div>`);
+       <div class="b" style="font:500 16px/1.2 Gotham,Montserrat,system-ui,sans-serif;color:rgb(60,55,80)"></div>`);
     document.body.appendChild(this.toast);
     this.toastToken = 0;
     addEventListener('resize', () => this.refresh());
@@ -230,13 +230,13 @@ export class CityEco {
     } else if (action === 'wrong') {
       this.showToast('🤔', `Not the ${this.C.Bins[b].label} bin!`, c, 'rgb(235,90,95)', 5);
     } else if (action === 'rinsed') {
-      this.showToast('🚰', `Rinsed the ${K[a].name}!`, 'Clean containers can be recycled. Now drop it in ♻ Recycle.', 'rgb(45,130,235)', 4);
+      this.showToast('🚰', `Rinsed the ${K[a].name}!`, 'Clean containers can be recycled. Now drop it in ♻️ Recycle.', 'rgb(45,130,235)', 4);
     } else if (action === 'nothingToRinse') {
       this.showToast('🚰', 'Nothing to rinse', 'Milk jugs and food containers need a rinse before recycling.', INK, 3);
     } else if (action === 'full') {
       this.showToast('🎒', 'Your hands are full!', `You can carry ${a} pieces. Sort them at the bins first.`, 'rgb(255,160,40)', 3.5);
     } else if (action === 'empty') {
-      this.showToast('🗑', 'Nothing to drop', `Pick up litter on the course first (${pickWord().toLowerCase()}).`, INK, 3);
+      this.showToast('🗑️', 'Nothing to drop', `Pick up litter on the course first (${pickWord().toLowerCase()}).`, INK, 3);
     }
     this.refresh();
   }
@@ -254,7 +254,7 @@ export class CityEco {
     const scale = Math.min(1, Math.max(0.78, Math.min((innerWidth - 40) / 400, (innerHeight - 200) / 300)));
     this.hud.style.transform = `translateX(-50%) scale(${scale})`;
     this.hud.style.top = innerHeight < 480 ? '56px' : '110px';
-    this.hud.querySelector('.count').textContent = `♻ Sorted ${this.course ? this.sortedCount(this.course) : 0}/${total}`;
+    this.hud.querySelector('.count').textContent = `♻️ Sorted ${this.course ? this.sortedCount(this.course) : 0}/${total}`;
     this.slots.forEach((s, i) => {
       const c = this.carried[i], kind = c && this.C.Kinds[c.kind];
       s.querySelector('.ic').textContent = kind ? kind.icon : '';
@@ -263,7 +263,7 @@ export class CityEco {
     });
     const hint = this.hud.querySelector('.hint');
     hint.textContent = !this.carried.length ? pickWord() + ' to pick up litter'
-      : this.carried.length >= this.C.Carry ? 'Hands full! Find the bins' : 'Sort it at the bins ♻🌱🗑';
+      : this.carried.length >= this.C.Carry ? 'Hands full! Find the bins' : 'Sort it at the bins ♻️🌱🗑️';
     this.shown = show;
   }
 }

@@ -36,7 +36,7 @@ export class AvatarShop {
     const shade = this.shade = document.createElement('div');
     shade.style.cssText = 'position:fixed;inset:0;z-index:40;display:none;background:rgba(0,0,0,.35)';
     const panel = this.panel = document.createElement('div');
-    panel.style.cssText = `position:absolute;inset:0;background:${css(C.bg)};color:${css(C.text)};font-family:system-ui,sans-serif;overflow:hidden`;
+    panel.style.cssText = `position:absolute;inset:0;background:${css(C.bg)};color:${css(C.text)};font-family:Gotham,Montserrat,system-ui,sans-serif;overflow:hidden`;
     shade.appendChild(panel);
     document.body.appendChild(shade);
     for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'keydown']) shade.addEventListener(ev, e => e.stopPropagation());
@@ -63,7 +63,7 @@ export class AvatarShop {
     // Tab bar: the Avatars tab (Trails, Power Ups and Daily arrive with the full shop in Phase 7)
     const tabs = el('div', `position:absolute;left:20px;right:20px;top:52px;height:42px;border-bottom:3px solid ${css(C.text)};display:flex;align-items:flex-end`);
     tabs.appendChild(el('div', `width:25%;height:100%;border-radius:12px 12px 0 0;background:${css(C.text)};color:${css(C.bg)};display:flex;align-items:center;
-      justify-content:center;font:700 16px system-ui`, '🦊 Avatars'));
+      justify-content:center;font:700 16px Gotham,Montserrat,system-ui,sans-serif`, '🦊 Avatars'));
     p.appendChild(tabs);
     // Page content
     const content = el('div', 'position:absolute;left:20px;right:20px;top:100px;bottom:30px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px');
@@ -72,7 +72,7 @@ export class AvatarShop {
     for (const a of Object.values(this.designs)) { total += a.weight ?? 10; if (a.rarity in odds) odds[a.rarity] += a.weight ?? 10; }
     const row = (text, color, height, onClick) => {
       const b = el('button', `flex:none;width:100%;min-height:${height}px;border:0;border-radius:12px;background:${css(color)};color:${css(C.bg)};
-        font:700 16px system-ui;cursor:pointer;white-space:pre-line;padding:4px 8px`, text);
+        font:700 16px Gotham,Montserrat,system-ui,sans-serif;cursor:pointer;white-space:pre-line;padding:4px 8px`, text);
       b.onclick = onClick; content.appendChild(b); return b;
     };
     row(`🎁  MYSTERY AVATAR CRATE — ${CRATE.price} Leaves\nWin a random avatar! Legendary: ${odds.Legendary} in ${total} • Mythical: ${odds.Mythical} in ${total} • Repeat? Get ${Math.floor(CRATE.price / 4)} back`,
@@ -80,7 +80,7 @@ export class AvatarShop {
     row('🙂  Wear my own look — Free', C.gold, 36, () => this.wear(''));
     this.renderCards(content);
     // Notice line at the bottom
-    p.appendChild(el('div', `position:absolute;left:16px;right:16px;bottom:4px;height:24px;font:700 14px system-ui;color:${css(C.text)};text-align:center;
+    p.appendChild(el('div', `position:absolute;left:16px;right:16px;bottom:4px;height:24px;font:700 14px Gotham,Montserrat,system-ui,sans-serif;color:${css(C.text)};text-align:center;
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis`, this.message));
   }
 
@@ -88,7 +88,7 @@ export class AvatarShop {
   // the 20 avatar cards (also used by the full shop's Avatars tab)
   renderCards(holder) {
     const el = (tag, style, html = '') => { const e = document.createElement(tag); e.style.cssText = style; e.innerHTML = html; return e; };
-    const grid = el('div', `display:grid;grid-template-columns:repeat(auto-fill,minmax(${innerHeight < 560 ? 104 : 130}px,1fr));gap:8px;flex:none`);
+    const grid = el('div', `display:grid;grid-template-columns:repeat(auto-fill,minmax(${innerHeight < 560 ? 112 : 130}px,1fr));gap:8px;flex:none`);
     holder.appendChild(grid);
     ORDER.forEach(id => {
       const a = this.designs[id]; if (!a) return;
@@ -112,7 +112,7 @@ export class AvatarShop {
     const a = this.designs[id];
     if (id && !a) return;
     if (id && !this.owned.has(id)) {
-      if (this.wallet.get() < a.price) { this.say('Not enough Leaves.'); return; }
+      if (this.wallet.get() < a.price) { if (this.tooFew) this.tooFew(a.price); else this.say('Not enough Leaves.'); return; }
       this.wallet.spend(a.price);
       this.owned.add(id);
     }
@@ -125,7 +125,7 @@ export class AvatarShop {
   // DailyRewards wallet: action "crate"
   openCrate() {
     if (this.revealing) return;
-    if (this.wallet.get() < CRATE.price) { this.say('Not enough Leaves.'); return; }
+    if (this.wallet.get() < CRATE.price) { if (this.tooFew) this.tooFew(CRATE.price); else this.say('Not enough Leaves.'); return; }
     const pool = Object.values(this.designs).map(a => ({ id: a.id, w: a.weight ?? 10 })).sort((a, b) => (a.id < b.id ? -1 : 1));
     const total = pool.reduce((s, p) => s + p.w, 0);
     let roll = Math.random() * total, pick = pool[pool.length - 1].id;

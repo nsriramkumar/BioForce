@@ -24,13 +24,13 @@ export class SpeciesBookPage {
     this.Book = Book; this.hunt = hunt;
     this.shade = div('position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:55;align-items:center;justify-content:center');
     this.panel = div(`position:relative;width:100px;height:100px;background:${css(C.bg)};
-      border-radius:12px;color:${C.text};font:700 17px system-ui,sans-serif;box-sizing:border-box`);
-    this.title = div('position:absolute;left:60px;right:60px;top:0;height:48px;line-height:48px;text-align:center;white-space:nowrap;overflow:hidden;font:700 26px system-ui,sans-serif');
+      border-radius:12px;color:${C.text};font:700 17px Gotham,Montserrat,system-ui,sans-serif;box-sizing:border-box`);
+    this.title = div('position:absolute;left:60px;right:60px;top:0;height:48px;line-height:48px;text-align:center;white-space:nowrap;overflow:hidden;font:700 26px Gotham,Montserrat,system-ui,sans-serif');
     this.close = document.createElement('button');
     this.close.textContent = 'X';
-    this.close.style.cssText = `position:absolute;right:12px;top:8px;width:40px;height:36px;border:0;border-radius:12px;background:${C.gold};color:${css(C.bg)};font:700 16px system-ui;cursor:pointer`;
+    this.close.style.cssText = `position:absolute;right:12px;top:8px;width:40px;height:36px;border:0;border-radius:12px;background:${C.gold};color:${css(C.bg)};font:700 16px Gotham,Montserrat,system-ui,sans-serif;cursor:pointer`;
     this.close.onclick = () => this.hide();
-    this.notice = div('position:absolute;left:16px;right:16px;top:48px;height:42px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 15px/1.2 system-ui,sans-serif');
+    this.notice = div('position:absolute;left:16px;right:16px;top:48px;height:42px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 15px/1.2 Gotham,Montserrat,system-ui,sans-serif');
     this.content = div('position:absolute;left:20px;right:20px;top:98px;bottom:22px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:8px;padding-right:6px;scrollbar-color:rgb(120,150,150) transparent;scrollbar-width:thin');
     this.panel.append(this.title, this.close, this.notice, this.content);
     this.shade.appendChild(this.panel);
@@ -54,16 +54,16 @@ export class SpeciesBookPage {
     this.title.style.fontSize = '26px';
     this.notice.textContent = 'Touch the glowing ❓ bubbles on the courses to discover real species. Tap a card to read it.';
     this.content.innerHTML = '';
-    const detail = div(`color:${C.gold};font:700 16px/1.3 system-ui,sans-serif;white-space:pre-line;flex:none`,
+    const detail = div(`color:${C.gold};font:700 16px/1.3 Gotham,Montserrat,system-ui,sans-serif;white-space:pre-line;flex:none`,
       n === 0 ? 'No species yet. Look for ❓ bubbles above checkpoints 2, 3 and 4 of every course!' : 'Tap a species card to read its fact and how you can help.');
     this.content.appendChild(detail);
     // the real-life mission picked after a quiz
     const M = this.missions, mine = M && Save.get('realMission', null), mission = mine && M.Missions[mine.id];
-    if (mission) this.content.appendChild(div(`flex:none;padding:8px 10px;border-radius:10px;background:rgba(110,230,150,.16);color:#fff;font:600 16px/1.35 system-ui,sans-serif;white-space:pre-line`, `${M.Header}: ${mission.text}\n${mission.how}`));
+    if (mission) this.content.appendChild(div(`flex:none;padding:8px 10px;border-radius:10px;background:rgba(110,230,150,.16);color:#fff;font:600 16px/1.35 Gotham,Montserrat,system-ui,sans-serif;white-space:pre-line`, `${M.Header}: ${mission.text}\n${mission.how}`));
     for (const b of B.Biomes) {
       const got = B.List.filter(sp => sp.biome === b.key && set.has(sp.id)).length;
       const total = B.BiomeTotal[b.key] || 9;
-      this.content.appendChild(div(`flex:none;height:28px;line-height:28px;overflow:hidden;font:700 18px system-ui,sans-serif;white-space:pre;color:${css(lerp(rgb(b.color), [255, 255, 255], 0.35))}`,
+      this.content.appendChild(div(`flex:none;height:28px;line-height:28px;overflow:hidden;font:700 18px Gotham,Montserrat,system-ui,sans-serif;white-space:pre;color:${css(lerp(rgb(b.color), [255, 255, 255], 0.35))}`,
         `${b.title}   ${got}/${total}${got >= total ? '   ✅ Page complete' : ''}`));
       this.content.lastChild.dataset.fit = '';
       const grid = div(`flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(${low ? 116 : 150}px,1fr));gap:8px`);

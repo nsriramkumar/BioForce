@@ -15,6 +15,7 @@
   #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; z-index: 300;
              background: radial-gradient(circle at 50% 40%, #1f5a45, #071a14); color: #fff; transition: opacity .5s;
              font-family: 'Fredoka One', 'Fredoka', system-ui, sans-serif; }
+  button, input, textarea { font-family: 'Fredoka One', 'Fredoka', system-ui, sans-serif; } /* a button does not take the page's font by itself */
   #loading .logo { font-size: clamp(48px, 12vw, 110px); color: #8ce878; -webkit-text-stroke: 5px #142028; paint-order: stroke fill; }
   #loading .track { width: min(70vw, 420px); height: 18px; border-radius: 9px; background: #12322a; border: 3px solid #ffd56c; overflow: hidden; }
   #loadbar { width: 0; height: 100%; background: linear-gradient(90deg, #ffe25a, #5adc78); transition: width .3s; }

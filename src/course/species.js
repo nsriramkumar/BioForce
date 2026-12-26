@@ -138,13 +138,13 @@ export class SpeciesHunt {
       border:4px solid rgb(18,32,40);border-radius:20px;display:none;flex-direction:column;align-items:center;gap:4px;z-index:70;
       transform-origin:100% 0;cursor:pointer;pointer-events:auto;user-select:none`);
     this.card.innerHTML = `
-      <div class="badge" style="width:250px;height:26px;border-radius:13px;color:#fff;font:900 15px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;white-space:nowrap"></div>
+      <div class="badge" style="width:250px;height:26px;border-radius:13px;color:#fff;font:900 15px Gotham,Montserrat,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;white-space:nowrap"></div>
       <div style="width:100%;height:64px;display:flex;align-items:center;gap:8px">
         <div class="icon" style="width:64px;height:64px;font-size:50px;display:flex;align-items:center;justify-content:center;flex:none"></div>
         <div class="name" style="flex:1;font:30px ${FONT};color:rgb(18,32,40);line-height:1.05"></div></div>
-      <div class="fact" style="width:100%;font:500 17px/1.25 system-ui,sans-serif;color:rgb(18,32,40)"></div>
-      <div class="help" style="width:100%;font:700 16px/1.25 system-ui,sans-serif;color:rgb(30,120,70)"></div>
-      <div class="foot" style="width:100%;min-height:22px;font:700 15px/1.3 system-ui,sans-serif;color:rgb(90,90,100);text-align:center;white-space:pre-line"></div>
+      <div class="fact" style="width:100%;font:500 17px/1.25 Gotham,Montserrat,system-ui,sans-serif;color:rgb(18,32,40)"></div>
+      <div class="help" style="width:100%;font:700 16px/1.25 Gotham,Montserrat,system-ui,sans-serif;color:rgb(30,120,70)"></div>
+      <div class="foot" style="width:100%;min-height:22px;font:700 15px/1.3 Gotham,Montserrat,system-ui,sans-serif;color:rgb(90,90,100);text-align:center;white-space:pre-line"></div>
       <div class="tap" style="height:20px;font:16px ${FONT};color:rgb(105,75,185)">Tap to learn more</div>`;
     document.body.appendChild(this.card);
     this.card.addEventListener('pointerdown', e => e.stopPropagation());

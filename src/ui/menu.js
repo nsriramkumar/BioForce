@@ -35,7 +35,7 @@ const TILES = [
   ['lessons', '📚', 'LESSONS', [255, 170, 60], 22, 'both'],
   ['shop', '🛒', 'SHOP', [255, 130, 60], 25, 'both'],
   ['leaders', '🏆', 'LEADERS', [255, 200, 60], 31, 'hub'],
-  ['settings', '⚙', 'SETTINGS', [120, 140, 170], 90, 'both'],
+  ['settings', '⚙️', 'SETTINGS', [120, 140, 170], 90, 'both'],
   ['rate', '⭐', 'RATE', [255, 190, 40], 94, 'both'],
 ];
 const SHOP_TABS = [{ page: 'Store', icon: '🌈', text: 'Trails' }, { page: 'Leaf Shop', icon: '⚡', text: 'Power Ups' },
@@ -43,16 +43,16 @@ const SHOP_TABS = [{ page: 'Store', icon: '🌈', text: 'Trails' }, { page: 'Lea
 const TRAIL_ORDER = ['forestTrail', 'waterTrail', 'meadowTrail', 'cityTrail', 'batTrail', 'bugTrail', 'foxTrail', 'botTrail'];
 const TRAIL_CARD = {
   forestTrail: ['🍃', [70, 200, 90], 'Green + tiny leaves'], waterTrail: ['💧', [40, 130, 255], 'Bold blue trail'],
-  meadowTrail: ['🌼', [255, 212, 0], 'Bold yellow trail'], cityTrail: ['🏙', [150, 120, 255], 'Tiny skyscrapers'],
+  meadowTrail: ['🌼', [255, 212, 0], 'Bold yellow trail'], cityTrail: ['🏙️', [150, 120, 255], 'Tiny skyscrapers'],
   batTrail: ['🦇', [125, 85, 175], 'Black + flapping bats'], bugTrail: ['🐞', [255, 150, 30], 'Ladybugs, butterflies, bees'],
   foxTrail: ['🦊', [240, 110, 25], 'Orange + fox heads'], botTrail: ['🤖', [150, 160, 175], 'Gray + robot heads'],
 };
-const TRAIL_SPIN = ['🍃', '💧', '🌼', '🏙', '🦇', '🐞', '🦊', '🤖'];
+const TRAIL_SPIN = ['🍃', '💧', '🌼', '🏙️', '🦇', '🐞', '🦊', '🤖'];
 // Logic.DailyRewards + the DailyRewards client
 const DAILY = { rewards: [10, 15, 20, 25, 30, 40, 60], cooldown: 3 * 60 * 60, title: 'Habitat Guardian',
   names: ['Seedling', 'River Keeper', 'Meadow Friend', 'Forest Helper', 'Reef Restorer', 'City Gardener', 'Habitat Guardian'],
   palette: [[59, 107, 71], [37, 112, 147], [147, 122, 50], [59, 107, 71], [37, 112, 147], [78, 89, 107], [147, 122, 50]] };
-const LB_BOARDS = [{ kind: 'Leaves', title: '🍃 Most Leaves' }, { kind: 'Playtime', title: '⏱ Most Playtime' },
+const LB_BOARDS = [{ kind: 'Leaves', title: '🍃 Most Leaves' }, { kind: 'Playtime', title: '⏱️ Most Playtime' },
   { kind: 'Tasks', title: '♻️ Most Eco Tasks' }, { kind: 'Quiz', title: '🧠 Most Quiz Answers Right' }];
 const MESSAGES = { insufficient: 'Not enough Leaves.', owned: 'You already own this item.', 'no-pass': 'You need a Stage Pass.' };
 
@@ -66,6 +66,7 @@ export class GameMenu {
     this.buildDock();
     this.buildPanel();
     this.buildPills();
+    this.avatarShop.tooFew = price => this.tooFew(price);
     this.avatarShop.say = msg => { this.message = msg; if (this.isOpen) this.render(); };
     addEventListener('resize', () => this.fitDock());
     // playtime for the local leaderboard (counted while the page is in front)
@@ -130,9 +131,10 @@ export class GameMenu {
   fitDock() {
     const touch = matchMedia('(pointer: coarse)').matches;
     // the dock is drawn smaller on small screens: its captions grow a little so they stay readable
-    const captions = s => { for (const b of Object.values(this.tiles)) b.lastElementChild.style.fontSize = Math.min(18, Math.max(15, 11.5 / s)) + 'px'; };
+    const captions = s => { for (const b of Object.values(this.tiles)) b.lastElementChild.style.fontSize = Math.min(22, Math.max(15, 11.5 / s)) + 'px'; };
     const h = innerHeight, w = innerWidth;
-    const cols = touch ? 3 : 2, gap = touch ? 16 : 14, topGap = touch ? 8 : gap, TILE = 68, BAL = 44;
+    const low = !touch && h < 560; // short computer windows: three columns, so the tiles and their words stay big enough
+    const cols = touch || low ? 3 : 2, gap = touch ? 16 : 14, topGap = touch ? 8 : gap, TILE = 68, BAL = 44;
     const shown = Object.values(this.tiles).filter(b => b.style.display !== 'none').length;
     this.grid.style.gridTemplateColumns = `repeat(${cols},${TILE}px)`;
     this.grid.style.gap = gap + 'px';
@@ -146,7 +148,7 @@ export class GameMenu {
       // upright phones: below the level pill (it spans most of the width there)
       this.dock.style.left = '10px'; this.dock.style.top = (h > w * 1.25 ? 112 : 8) + 'px'; this.dock.style.transform = `scale(${s})`;
     } else {
-      const s = Math.min(Math.max(Math.min((h - 110) / content, (w * 0.18) / width, 1), 0.45), 1);
+      const s = Math.min(Math.max(Math.min((h - (low ? 70 : 110)) / content, (w * (low ? 0.24 : 0.18)) / width, 1), 0.45), 1);
       captions(s);
       this.dock.style.left = '16px'; this.dock.style.top = `calc(50% + 10px - ${content * s / 2}px)`; this.dock.style.transform = `scale(${s})`;
     }
@@ -181,6 +183,18 @@ export class GameMenu {
   close() { this.shade.style.display = 'none'; }
 
   say(msg) { this.message = msg; this.render(); }
+  // a card at the top says how many Leaves are missing (the same card as in the Roblox game)
+  tooFew(price) {
+    const more = Math.max(1, price - this.wallet.get());
+    this.say(MESSAGES.insufficient);
+    this.toast?.remove();
+    const t = this.toast = el('div', `position:fixed;left:50%;top:70px;transform:translateX(-50%);width:min(440px,calc(100vw - 20px));box-sizing:border-box;z-index:60;padding:9px 14px 11px;
+      border-radius:14px;border:3px solid rgb(80,200,120);background:rgb(20,48,52);color:#fff;text-align:center;pointer-events:none`,
+    `<div style="font:26px/1.2 ${FONT};color:rgb(255,214,90)">🍃 Not enough Leaves</div>
+     <div style="margin-top:4px;font:700 15px/1.3 ${GOTHAM}">You need ${more} more. Finish courses and quizzes to earn Leaves!</div>`);
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 6000);
+  }
 
   render() {
     const p = this.panel, shop = this.shopPage;
@@ -290,7 +304,7 @@ export class GameMenu {
   buy(id) {
     const item = this.catalog[id];
     if (item.kind === 'cosmetic' && Wallet.trails().has(id)) { this.say(MESSAGES.owned); return false; }
-    if (!this.wallet.spend(item.price)) { this.say(MESSAGES.insufficient); return false; }
+    if (!this.wallet.spend(item.price)) { this.tooFew(item.price); return false; }
     if (item.kind === 'cosmetic') Wallet.ownTrail(id);
     else if (item.kind === 'pass') Wallet.passes = Wallet.passes + 1;
     this.say(`Purchased ${item.name} with Leaves.`);
@@ -301,7 +315,7 @@ export class GameMenu {
     if (crateId === 'crate') { this.avatarShop.openCrate(); return; }
     if (this.revealing) return;
     const cat = this.catalog, item = cat[crateId];
-    if (this.wallet.get() < item.price) { this.say(MESSAGES.insufficient); return; }
+    if (this.wallet.get() < item.price) { this.tooFew(item.price); return; }
     const pool = Object.entries(cat).filter(([, e]) => e.kind === 'cosmetic' && e.crateWeight).map(([id, e]) => ({ id, w: e.crateWeight })).sort((a, b) => (a.id < b.id ? -1 : 1));
     const total = pool.reduce((s, p) => s + p.w, 0);
     let roll = Math.random() * total, pick = pool[pool.length - 1].id;
@@ -353,7 +367,7 @@ export class GameMenu {
     if (!this.run.alive) { this.say('Wait until you respawn, then try again.'); return; }
     if (id === 'life' && pu.lives >= 5) { this.say('You already hold 5 Extra Lives. Use one first!'); return; }
     if (id !== 'life' && (id === 'speed' ? pu.speedUntil : pu.jumpUntil) > pu.now() + 5) { this.say(`${item.name} is still running. Wait until it ends.`); return; }
-    if (!this.wallet.spend(item.price)) { this.say(MESSAGES.insufficient); return; }
+    if (!this.wallet.spend(item.price)) { this.tooFew(item.price); return; }
     pu.start(id, item);
     this.say(id === 'life' ? `❤️ Extra Life ready! You now hold ${pu.lives}. Your next fall puts you back where you slipped.` : `${item.icon} ${item.name} is ON for ${item.seconds} seconds!`);
   }
@@ -455,7 +469,7 @@ export class GameMenu {
     showSpeed();
     const timer = setInterval(() => { if (!speed.isConnected) clearInterval(timer); else showSpeed(); }, 1000);
     this.content.appendChild(wide(speed));
-    if (gpu.software) this.label('⚠ Your browser is not using your graphics chip, so the game will be very slow. Turn on "Use graphics acceleration when available" in your browser settings, then restart the browser.', 15, [255, 150, 120]);
+    if (gpu.software) this.label('⚠️ Your browser is not using your graphics chip, so the game will be very slow. Turn on "Use graphics acceleration when available" in your browser settings, then restart the browser.', 15, [255, 150, 120]);
     this.row(`Music: ${this.audio.music ? 'ON' : 'OFF'}`, () => { this.audio.setMusic(!this.audio.music); this.refreshMusic(); this.say('Settings saved.'); });
     wide(this.label('My visual effects turns your trail on or off. Graphics: Low is smoother on phones and older computers. Lower resolution (250p, 100p) runs faster but looks softer.', low ? 13 : 16));
   }
@@ -523,7 +537,7 @@ export class GameMenu {
     const h = short() ? Math.max(this.content.clientHeight - 2, 140) : Math.round(Math.min(Math.max((this.content.clientHeight - 14) / 2, 150), 340));
     for (const b of LB_BOARDS) {
       const card = el('div', `position:relative;height:${h}px;border-radius:12px;background:rgb(22,52,44);border:3px solid rgb(255,214,80);box-sizing:border-box`);
-      card.appendChild(el('div', `position:absolute;left:8px;right:8px;top:3%;height:12%;display:flex;align-items:center;justify-content:center;font-size:clamp(12px,${short() ? Math.min(h / 13, innerWidth / 62) : h / 13}px,26px);
+      card.appendChild(el('div', `position:absolute;left:8px;right:8px;top:3%;height:12%;display:flex;align-items:center;justify-content:center;font-size:clamp(12px,${short() ? Math.min(h / 13, innerWidth / 74) : h / 13}px,26px);
         color:rgb(190,255,170);font-family:${FONT};-webkit-text-stroke:1px ${INK};paint-order:stroke fill;white-space:nowrap`, b.title));
       const medals = ['🥇', '🥈', '🥉', '4', '5'];
       for (let r = 0; r < 5; r++) {
@@ -573,6 +587,6 @@ export class GameMenu {
   refreshMusic() {
     const narrow = innerWidth < 600;
     this.musicBtn.textContent = narrow ? (this.audio.music ? '🎵' : '🔇') : (this.audio.music ? '🎵 Music ON' : '🔇 Music OFF');
-    this.hideBtn.textContent = narrow ? (this.hiddenGui ? '👁' : '🙈') : (this.hiddenGui ? '👁 Show GUI' : '🙈 Hide GUI');
+    this.hideBtn.textContent = narrow ? (this.hiddenGui ? '👁️' : '🙈') : (this.hiddenGui ? '👁️ Show GUI' : '🙈 Hide GUI');
   }
 }

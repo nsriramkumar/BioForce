@@ -43,7 +43,7 @@ export class Input {
         <div style="position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.7)"></div></div>
       <button id="tjump" aria-label="Jump" style="position:fixed;right:28px;bottom:36px;width:84px;height:84px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(30,30,30,.35);z-index:20;touch-action:none">
         <svg viewBox="0 0 24 24" width="44" height="44"><path d="M12 5l-7 8h4v6h6v-6h4z" fill="#fff"/></svg></button>
-      <button id="tsprint" aria-label="Sprint" style="position:fixed;right:126px;bottom:46px;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(30,30,30,.35);color:#fff;font:700 12px system-ui;z-index:20;touch-action:none">Sprint</button>`;
+      <button id="tsprint" aria-label="Sprint" style="position:fixed;right:126px;bottom:46px;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(30,30,30,.35);color:#fff;font:700 12px Gotham,Montserrat,system-ui,sans-serif;z-index:20;touch-action:none">Sprint</button>`;
     document.body.appendChild(ui);
     this.touchUI = ui;
     const stickEl = ui.querySelector('#tstick'), knob = stickEl.firstElementChild;

@@ -26,9 +26,9 @@ export function keepLandscape() {
     <div class="phone" aria-hidden="true" style="width:74px;height:128px;box-sizing:border-box;border:6px solid #fff;border-radius:16px;background:#2fa36f;
       display:flex;align-items:center;justify-content:center;font-size:36px;animation:bf-turn 2.4s ease-in-out infinite">🌿</div>
     <div style="font-size:30px;line-height:1.15">Turn your phone sideways</div>
-    <div style="font:600 18px/1.4 system-ui,sans-serif;color:#dff7e6;max-width:300px">BioForce is played with the phone on its side.</div>
+    <div style="font:600 18px/1.4 Gotham,Montserrat,system-ui,sans-serif;color:#dff7e6;max-width:300px">BioForce is played with the phone on its side.</div>
     <button type="button" style="min-height:52px;padding:0 26px;border:3px solid ${INK};border-radius:18px;background:#ffd84a;color:${INK};font:22px ${FONT};cursor:pointer">Turn it for me</button>
-    <div class="how" style="font:600 16px/1.4 system-ui,sans-serif;color:#dff7e6;max-width:300px">Picture not turning? Switch off the rotation lock on your phone.</div>`;
+    <div class="how" style="font:600 16px/1.4 Gotham,Montserrat,system-ui,sans-serif;color:#dff7e6;max-width:300px">Picture not turning? Switch off the rotation lock on your phone.</div>`;
   const button = card.querySelector('button');
   if (!document.documentElement.requestFullscreen || !screen.orientation?.lock) button.style.display = 'none';
   button.onclick = async () => { if (!await turnSideways()) button.style.display = 'none'; };

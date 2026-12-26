@@ -462,3 +462,10 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
   on phones the top panels use the empty top edge. The boards that Roblox hides while playing are hidden here too.
 - Checked with tools/qa_views.js: 145 cards, menus and quiz screens at 1280x720, 812x375 and 1024x768.
 - Cost on the Intel UHD laptop at 360p: no measurable difference.
+
+## 2026-12-25 (night): menus and words, together with the Roblox game
+- "Not enough Leaves" is a card that says how many more are needed, in the shop and for avatars.
+- Low computer windows: menu tiles in 3 columns with bigger captions, the title screen fits without touching parts,
+  leaderboard titles never touch, avatar names are never cut.
+- Every icon is drawn in colour (some showed as plain black shapes); all words use the game's own fonts.
+- Checked with tools/qa_views.js: 144 screens each at 812x375, 1274x440, 1280x720 and 1024x768, nothing cut off.

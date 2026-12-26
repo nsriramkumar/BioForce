@@ -1,6 +1,6 @@
 // End-of-course quiz, the same as BioForce's BiomeQuizScript (client) and QuizAttempt (grading):
 //  - City theme: blue gradient card (60,110,210 → 28,40,100), ink outline 4
-//  - header "Q1 of 5 · 🏙 Modern City Easy" with five progress dots (gold = current, green ✓, red X)
+//  - header "Q1 of 5 · 🏙️ Modern City Easy" with five progress dots (gold = current, green ✓, red X)
 //  - question card with 🔊 Read Aloud (reads the question and the four choices)
 //  - four coloured answers A–D (purple, blue, orange, pink); a 2 × 2 grid when the card is at least 460 wide
 //  - after an answer: the right one turns green, a wrong pick red, the rest hide; "🎉 Correct!" / "🤔 Not quite." + why
@@ -146,7 +146,7 @@ export class Quiz {
     speech.stop(); this.speak.textContent = '🔊';
     this.answered = false; this.results = false;
     const q = this.attempt.questions[this.current - 1];
-    this.progress.textContent = `Q${this.current} of 5 · 🏙 ${this.heading.replace(/ Quiz$/, '')}`;
+    this.progress.textContent = `Q${this.current} of 5 · 🏙️ ${this.heading.replace(/ Quiz$/, '')}`;
     for (let d = 1; d <= 5; d++) if (d === this.current) this.setDot(d, 'current'); else if (d > this.current) this.setDot(d, 'none');
     this.qText.textContent = q.question;
     // the client shows the choices in its own random order (displayOptions)
@@ -251,7 +251,7 @@ export class Quiz {
     speech.stop(); this.speak.textContent = '🔊';
     this.reflection = entry; this.picked = false;
     this.order = this.shuffled(entry.choices);
-    this.progress.textContent = `💭 Reflection · 🏙 ${this.heading.replace(/ Quiz$/, '')}`;
+    this.progress.textContent = `💭 Reflection · 🏙️ ${this.heading.replace(/ Quiz$/, '')}`;
     this.qText.textContent = entry.question;
     for (const a of this.answers) a.b.style.display = 'none';
     let left = this.reflections.ThinkSeconds;

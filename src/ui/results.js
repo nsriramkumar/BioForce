@@ -2,7 +2,7 @@
 //  - StarsClient: the star card (⭐ pass the quiz, ⭐ no falls, ⭐ perfect 5/5), best kept per course; it slides into
 //    the top-right corner after 2.8 s and hides after 7 s (or on a tap)
 //  - TrailChoiceClient: "🎉 Tasks complete!" / "🥾 Extended Trail complete!" with Extended Trail, Next Level and Return to Hub
-//  - ClientController's Biome Complete card (🏆, "🏙 Modern City Hero", confetti) after Hard: 5 s before the trail choice,
+//  - ClientController's Biome Complete card (🏆, "🏙️ Modern City Hero", confetti) after Hard: 5 s before the trail choice,
 //    8 s and then back to the hub when there is no trail choice
 const FONT = "'Fredoka One','Fredoka',system-ui,sans-serif";
 const GOTHAM = "'Gotham','Montserrat',system-ui,sans-serif";
@@ -116,7 +116,7 @@ export class Celebration {
     const line = (h, text, color, font) => { const l = el('div', `height:${h}%;width:100%;display:flex;align-items:center;justify-content:center;color:${color};font:${font};line-height:1.1`, text); this.card.appendChild(l); return l; };
     line(28, '🏆', '#fff', `min(60px,22cqh) ${FONT}`);
     line(20, 'Biome Complete!', 'rgb(34,139,74)', `min(40px,15cqh) ${FONT}`);
-    this.biome = line(15, '🏙 Modern City Hero', INK2, `min(28px,11cqh) ${FONT}`);
+    this.biome = line(15, '🏙️ Modern City Hero', INK2, `min(28px,11cqh) ${FONT}`);
     this.note = line(22, '', 'rgb(70,64,90)', `500 min(18px,7.5cqh) ${GOTHAM}`);
     this.confetti = el('div', 'position:absolute;inset:0;pointer-events:none');
     this.panel.append(this.card, this.confetti);

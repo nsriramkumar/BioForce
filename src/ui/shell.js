@@ -18,7 +18,7 @@ const stopKeys = node => { for (const ev of ['pointerdown', 'pointermove', 'poin
 
 const BIOMES = [
   { key: 'Forest', icon: '🌲', name: 'FOREST', color: [36, 132, 68], motto: 'Save trees & wild animals' },
-  { key: 'ModernCity', icon: '🏙', name: 'CITY', color: [44, 104, 200], motto: 'Wildlife-friendly city' },
+  { key: 'ModernCity', icon: '🏙️', name: 'CITY', color: [44, 104, 200], motto: 'Wildlife-friendly city' },
   { key: 'Water', icon: '💧', name: 'WATER', color: [12, 118, 150], motto: 'Clean rivers & ponds' },
   { key: 'Grasslands', icon: '🌾', name: 'GRASSLANDS', color: [164, 100, 10], motto: 'Meadows & wildfires' },
 ];
@@ -153,10 +153,10 @@ export class Splash {
   layout() {
     const w = innerWidth, h = innerHeight, compact = h < 690 && w > h, portrait = !compact && h > w * 1.25;
     for (const n of [this.tag, this.book, this.ticker, this.col.children[0]]) n.style.display = compact ? 'none' : '';
-    this.ages.style.display = w - 32 > 520 + 200 ? '' : 'none';
+    this.ages.style.display = w > (compact ? 1000 : 752) ? '' : 'none';
     this.logoTop = compact ? 0 : 40;
-    this.ribbon.style.top = (compact ? 146 : 192) + 'px';
-    this.cards.style.top = (compact ? 206 : portrait ? 330 : 296) + 'px';
+    this.ribbon.style.top = (compact ? 142 : 192) + 'px';
+    this.cards.style.top = (compact ? 218 : portrait ? 330 : 296) + 'px';
     // phones held upright: the four cards in two rows, wide enough to read
     this.cards.style.flexWrap = portrait ? 'wrap' : 'nowrap';
     this.cards.style.height = (portrait ? 324 : 150) + 'px';
@@ -166,9 +166,9 @@ export class Splash {
     this.cardList.forEach(({ c }) => {
       c.style.width = cw + 'px'; c.style.height = ch + 'px';
       // [top, height, font size] of the icon, the name and the motto: bigger on phones, where the whole screen is drawn smaller
-      const rows = compact ? [[0, 52, 44], [50, 40, 34], [92, 62, 26]] : portrait ? [[2, 56, 48], [58, 34, 30], [96, 48, 21]] : [[2, 52, 44], [54, 30, 22], [86, 40, 16]];
+      const rows = compact ? [[0, 52, 44], [52, 40, 32], [94, 62, 26]] : portrait ? [[2, 56, 48], [58, 34, 30], [96, 48, 21]] : [[2, 52, 44], [54, 30, 22], [86, 40, 16]];
       rows.forEach(([top, height, size], i) => Object.assign(c.children[i].style, { top: top + 'px', height: height + 'px', fontSize: size + 'px', lineHeight: (i < 2 ? height + 'px' : '1.12') }));
-      c.querySelectorAll('.tape').forEach((t, i) => { t.style.fontSize = compact ? '20px' : portrait ? '17px' : '13px'; if (i) t.style.top = compact ? '9%' : '17%'; });
+      c.querySelectorAll('.tape').forEach((t, i) => { t.style.fontSize = compact ? '20px' : portrait ? '17px' : '13px'; t.style.transform = `translateY(-50%) rotate(${compact ? (i ? -5 : 6) : (i ? -10 : 14)}deg)`; if (i) t.style.top = compact ? '9%' : '17%'; });
       const play = c.querySelector('.play'); if (play) { play.style.transformOrigin = '100% 0'; play.style.transform = `scale(${compact ? 1.7 : portrait ? 1.5 : 1})`; }
     });
     this.tag.style.fontSize = portrait ? '30px' : '24px';
@@ -177,14 +177,14 @@ export class Splash {
     this.tag.style.height = (portrait ? 76 : 32) + 'px';
     const extra = portrait ? 208 : 0;
     this.book.style.top = (456 + extra) + 'px';
-    this.play.style.top = (compact ? 392 : 516 + extra) + 'px';
+    this.play.style.top = (compact ? 406 : 516 + extra) + 'px';
     // a bigger PLAY button for thumbs on upright phones
     Object.assign(this.play.style, portrait ? { left: '150px', width: '500px', height: '130px' } : { left: '240px', width: '320px', height: '88px' });
     this.play.lastElementChild.style.fontSize = portrait ? '68px' : '46px';
-    const colH = compact ? 490 : 630 + extra + (portrait ? 42 : 0);
+    const colH = compact ? 504 : 630 + extra + (portrait ? 42 : 0);
     this.col.style.height = colH + 'px';
     let s;
-    if (compact) { s = Math.min(Math.max(Math.min(w / 1040, (h - 50) / 490), 0.36), 1.3); this.col.style.top = (40 + (h - 50) / 2 - 245) + 'px'; }
+    if (compact) { s = Math.min(Math.max(Math.min(w / 1040, (h - 50) / 504), 0.36), 1.3); this.col.style.top = (40 + (h - 50) / 2 - 252) + 'px'; }
     else { const t = 40, b = h - (portrait ? 110 : 96); s = Math.min(Math.max(Math.min(w / 840, (b - t) / (colH + 10)), 0.36), 1.3); this.col.style.top = ((t + b) / 2 - colH / 2) + 'px'; }
     if (portrait) this.ticker.style.height = '84px';
     this.scale = s;
@@ -332,7 +332,7 @@ export class Hub {
     if (!this.introDone) this.showIntro(); else this.showChallenge();
   }
 
-  // BiomeLearningScript: "🏙  The Modern City Biome  🏙", the short intro and three fact cards, "I'm Ready! ▶"
+  // BiomeLearningScript: "🏙️  The Modern City Biome  🏙️", the short intro and three fact cards, "I'm Ready! ▶"
   buildIntro() {
     const box = this.intro = el('div', `position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(840px,calc(100vw - 24px));max-height:calc(100vh - 16px);--k:1;
       overflow-y:auto;scrollbar-width:none;display:none;z-index:46;border:5px solid ${INK};border-radius:24px;box-sizing:border-box;padding:calc(16px*var(--k));
@@ -342,7 +342,7 @@ export class Hub {
   }
   showIntro() {
     const c = this.content.BiomeLearningContent.Biomes.ModernCity;
-    const icons = [['abitat', '🏗'], ['nvasive', '🌿'], ['ollution', '🏭']];
+    const icons = [['abitat', '🏗️'], ['nvasive', '🌿'], ['ollution', '🏭']];
     const colors = [[235, 90, 80], [140, 90, 235], [245, 140, 40]];
     const facts = c.facts.map((f, i) => {
       const icon = (icons.find(p => f.heading.includes(p[0])) || [0, '🌍'])[1], a = colors[i % 3];
@@ -352,7 +352,7 @@ export class Hub {
           <div style="font-size:calc(22px*var(--k));line-height:1.1;color:${rgb(...a.map(v => Math.round(v * 0.62)))}">${f.heading}</div></div>
         <div style="margin-top:4px;font:500 calc(20px*var(--k))/1.2 ${GOTHAM};color:rgb(50,62,72)">${f.short || f.text}</div></div>`;
     }).join('');
-    this.intro.innerHTML = `<div style="font-size:calc(34px*var(--k));line-height:1.15;color:#fff">🏙  ${c.title}  🏙</div>
+    this.intro.innerHTML = `<div style="font-size:calc(34px*var(--k));line-height:1.15;color:#fff">🏙️  ${c.title}  🏙️</div>
       <div style="margin-top:calc(8px*var(--k));font-size:max(12px,calc(19px*var(--k)));line-height:1.15;color:rgb(255,222,100)">⭐ Learn about this biome before you enter! ⭐</div>
       <div style="margin-top:calc(8px*var(--k));background:rgb(255,252,238);border:3px solid ${INK};border-radius:16px;padding:calc(10px*var(--k)) 14px;font:500 calc(21px*var(--k))/1.25 ${GOTHAM};color:${INK}">${c.shortIntro || c.intro}</div>
       <div style="margin-top:calc(8px*var(--k));display:flex;flex-wrap:wrap;gap:8px">${facts}</div>
@@ -422,7 +422,7 @@ export class Hub {
 // biome" because the web hub has pictures instead of walk-in portals.
 const STEPS = [
   { title: 'Welcome to BioForce!', art: ['🌍', '🦋', '🌳'], color: [46, 160, 90], body: "Biodiversity is all the life on Earth, and it's in danger. Help protect it!" },
-  { title: 'Enter a Biome Portal', art: ['🌲', '🏙', '🚪'], color: [140, 90, 230], body: 'Tap the Modern City portal, then pick Easy, Medium or Hard.' },
+  { title: 'Enter a Biome Portal', art: ['🌲', '🏙️', '🚪'], color: [140, 90, 230], body: 'Tap the Modern City portal, then pick Easy, Medium or Hard.' },
   { title: 'Beat the Stages', art: ['🏃', '⚡', '🏁'], color: [245, 130, 40], body: 'Jump through 5 stages. Fall, and you go back to your last checkpoint.' },
   { title: 'Eco Task + Quiz', art: ['♻️', '🧠', '✅'], color: [230, 80, 150], body: 'At the finish, do the eco task and quiz. Get 4 of 5 right to unlock the next level!' },
   { title: 'Earn Leaves', art: ['🍃', '🛒', '✨'], color: [235, 175, 40], body: 'Earn Leaves by playing. Spend them on trails, avatars and power-ups.' },

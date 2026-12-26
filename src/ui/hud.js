@@ -1,5 +1,5 @@
 // Course HUD, styled after BioForce's Roblox UI:
-//  - the level pill at the top (ClientController: "🏙 Modern City · Easy · Stage 1/5", FredokaOne 20,
+//  - the level pill at the top (ClientController: "🏙️ Modern City · Easy · Stage 1/5", FredokaOne 20,
 //    dark 75% fill, green outline, fully rounded, 310 x 40, 64 px from the top)
 //  - the Leaves balance pill (GameMenu "Balance": 🍃 and the count, gold outline)
 //  - Leaves toasts, a centred panel for choices, and the ProximityPrompt for the habitat bridge
@@ -13,7 +13,7 @@ export class Hud {
     document.body.appendChild(this.root);
     this.level = div(`position:absolute;left:50%;top:64px;transform:translateX(-50%);width:310px;max-width:calc(100vw - 24px);height:40px;
       display:block;line-height:35px;text-align:center;border-radius:20px;background:rgba(20,30,40,.75);
-      border:2.5px solid rgb(110,230,150);box-sizing:border-box;color:#fff;font:700 18px 'Gotham','Montserrat',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;
+      border:2.5px solid rgb(110,230,150);box-sizing:border-box;color:#fff;font:700 18px Gotham,Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;
       text-shadow:0 0 2px rgba(10,20,30,.7)`);
     this.root.appendChild(this.level);
     new ResizeObserver(() => this.fitLevel()).observe(this.level);   // shown again, or the window resized
@@ -25,13 +25,13 @@ export class Hud {
     this.root.appendChild(this.toasts);
     this.panel = div(`position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 32px));display:none;
       background:rgb(255,248,232);border:4px solid rgb(28,24,48);border-radius:24px;padding:18px;box-sizing:border-box;
-      text-align:center;color:rgb(28,24,48);font:16px system-ui,sans-serif;pointer-events:auto`);
+      text-align:center;color:rgb(28,24,48);font:16px Gotham,Montserrat,system-ui,sans-serif;pointer-events:auto`);
     this.root.appendChild(this.panel);
     this.prompt = new Prompt(billboards);
   }
 
   setLevel(difficulty, stage) {
-    const el = this.level; el.textContent = `🏙 Modern City · ${difficulty} · Stage ${stage}/5`;
+    const el = this.level; el.textContent = `🏙️ Modern City · ${difficulty} · Stage ${stage}/5`;
     // the web fonts run wider than Roblox's GothamBold 18: shrink a little so the stage number always shows
     requestAnimationFrame(() => this.fitLevel());
   }
@@ -44,7 +44,7 @@ export class Hud {
 
   toast(title, sub = '') {
     const t = div(`background:rgba(20,30,40,.85);border:2.5px solid rgb(255,200,60);border-radius:16px;padding:6px 14px;color:#fff;
-      font:18px ${FONT};text-align:center;transition:opacity .4s`, `${title}${sub ? `<div style="font:13px system-ui;opacity:.85">${sub}</div>` : ''}`);
+      font:18px ${FONT};text-align:center;transition:opacity .4s`, `${title}${sub ? `<div style="font:13px Gotham,Montserrat,system-ui,sans-serif;opacity:.85">${sub}</div>` : ''}`);
     this.toasts.appendChild(t);
     setTimeout(() => { t.style.opacity = '0'; }, 2200);
     setTimeout(() => t.remove(), 2700);
@@ -74,8 +74,8 @@ export class Prompt {
     this.el.innerHTML = `<div style="position:relative;width:44px;height:44px;flex:none">
         <svg width="44" height="44" style="position:absolute;inset:0;transform:rotate(-90deg)"><circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="4"/>
         <circle class="ring" cx="22" cy="22" r="19" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg>
-        <div class="key" style="position:absolute;inset:7px;border-radius:50%;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font:700 16px system-ui">${key}</div></div>
-      <div><div class="obj" style="font:13px system-ui;opacity:.8;white-space:nowrap"></div><div class="act" style="font:700 17px system-ui;white-space:nowrap"></div></div>`;
+        <div class="key" style="position:absolute;inset:7px;border-radius:50%;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font:700 16px Gotham,Montserrat,system-ui,sans-serif">${key}</div></div>
+      <div><div class="obj" style="font:13px Gotham,Montserrat,system-ui,sans-serif;opacity:.8;white-space:nowrap"></div><div class="act" style="font:700 17px Gotham,Montserrat,system-ui,sans-serif;white-space:nowrap"></div></div>`;
     this.item = billboards.add({ pos: [0, 0, 0], el: this.el, px: [250, 60], maxDistance: Infinity });
     this.item.visible = false;
     this.held = false; this.start = 0; this.done = false;
