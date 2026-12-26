@@ -26,6 +26,7 @@ import { Gear } from './ui/gear.js';
 import { Trails } from './player/trails.js';
 import { loadVehicles } from './world/vehicles.js';
 import { loadSigns } from './world/signs.js';
+import { loadFlags } from './world/flags.js';
 import { Look } from './world/look.js';
 import { Quality } from './world/quality.js';
 import { Smoke } from './world/effects.js';
@@ -61,6 +62,7 @@ const contentP = fetch('./data/content.json').then(r => r.json());
 const ecoP = fetch('./data/eco_runtime.json').then(r => r.json());
 const city = await step(loadCity(scene, './'), 4);
 const [vehicles, signs] = await step(Promise.all([loadVehicles(scene, './'), loadSigns(scene, billboards, './', { lowDetail: Quality.guess() === 'low' })]), 2);
+const flags = await loadFlags(scene);
 // city and parked vehicles never move: their sun shadows are drawn once and reused (see shadowCache.js)
 const shadowStatics = [scene.getObjectByName('CityDrawn'), vehicles.group].filter(Boolean);
 const shadowCache = new ShadowCache(renderer, scene, env.sun, shadowStatics);
@@ -333,6 +335,7 @@ renderer.setAnimationLoop(t => {
   }
   powerUps.update(mode !== 'course' || menu.hiddenGui);
   smoke.update(dt, camera.position);
+  flags.update(camera);
   updateLod(camera.position);
   warmShaders();
   // a city part was hidden or shown (a course start, a collected eco prop ...): redraw the cached shadows
@@ -353,4 +356,4 @@ renderer.setAnimationLoop(t => {
 });
 
 // for automated checks
-window.__bf = { mode: () => mode, startCourse, goHub, hub, menu, tutorial, splash, powerUps, look, quality, cityAudio, vehicles, signs, smoke, renderer, scene, camera, env, cityEco, species, book, gear, trails, yards, controller, rcam, input, character, city, courses, run, wearer, avatarShop, designs, Save, Wallet };
+window.__bf = { mode: () => mode, startCourse, goHub, hub, menu, tutorial, splash, powerUps, look, quality, cityAudio, vehicles, signs, flags, smoke, renderer, scene, camera, env, cityEco, species, book, gear, trails, yards, controller, rcam, input, character, city, courses, run, wearer, avatarShop, designs, Save, Wallet };

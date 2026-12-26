@@ -500,3 +500,9 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
 - Stage names and questions follow the Roblox game: no two stages teach the same thing.
 - The fonts' licence text is included (`assets/fonts/OFL.txt`).
 - Checked with tools/qa_views.js: 141-144 screens each at 667x375, 844x390 and 1024x768, plus tutorial and title.
+
+## 2026-12-26 (after the v726 release): US and North Carolina flags in the City
+- Both flags wave on tall poles at the start of Easy, Medium and Hard (`src/world/flags.js`): same places, size and wind as in
+  the Roblox game (`ModernCity_Flags`, `FlagWave`). Drawn in code from the official layouts, no models or picture files.
+- The North Carolina flag reads the right way round from both sides. Flags out of view or far away do not move (0.04 ms a frame).
+- Checked at 1280x720, 1080x810 and 852x393: all three levels, the hub tour, no errors.
