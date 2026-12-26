@@ -35,8 +35,9 @@ const look = new Look(renderer);                // BiomeAmbience's City colour g
 const cityAudio = new CityAudio();             // starts on the first tap or key press
 
 const city = await loadCity(scene, './');
-const vehicles = await loadVehicles(scene, './');   // lookalikes for the Creator Store vehicle meshes
+const vehicles = await loadVehicles(scene, './', { nodes: city.unionNodes });   // the City's moving traffic
 const signs = await loadSigns(scene, billboards, './', { lowDetail: Quality.guess() === 'low' });
+for (const [i, mesh] of signs.moving) vehicles.attach(i, mesh);
 const smoke = new Smoke(scene);
 const courses = await loadCourses(scene, city, billboards, './'); // must come before the colliders
 const yards = await loadYards(scene, city, billboards, './');          // the Eco Yards after the quiz
@@ -120,6 +121,7 @@ let lastT = performance.now(), frames = 0, fpsT = lastT, fps = 0;
 renderer.setAnimationLoop(t => {
   const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   const now = (t - clock0) / 1000;
+  vehicles.update(camera);
   input.poll(dt);
   for (const c of Object.values(courses)) c.update(now, now, controller.position);
   for (const d of controller.dynamic) d.object.updateMatrixWorld(true);

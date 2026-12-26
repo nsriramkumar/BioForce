@@ -44,7 +44,9 @@ export async function loadCity(scene, base = './') {
   // collision (collision.js reads them); invisible ones stay as they are for the viewer's switch.
   const buckets = new Map(), v = new THREE.Color(), v3 = new THREE.Vector3();
   const crowns = new Map(), box = new THREE.Box3();   // tree tops: leafy crowns instead of smooth balls (foliage.js), one mesh per block
-  for (const node of unionNodes) {
+  const keep = meta.keepNodes && new Set(meta.keepNodes);   // the other union meshes belong to vehicles (vehicles.js) or are gone in Roblox
+  for (const [ni, node] of unionNodes.entries()) {
+    if (keep && !keep.has(ni)) continue;
     node.updateWorldMatrix(true, true);
     const e = node.userData, gi = e.group;
     if (e.transparency >= 1) { groups.get(meta.groups[gi]).add(node); continue; }

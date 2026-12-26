@@ -50,7 +50,8 @@ export class Billboards {
     }
     // Labels never cover each other: the nearest keeps its place, a farther one moves up until it is clear,
     // and steps aside when there is no room (it comes back as the player gets closer).
-    labels.sort((a, b) => a.dist - b.dist);
+    // (labels marked low, like the plant tags, always give way to the signs of the course)
+    labels.sort((a, b) => (a.it.low || 0) - (b.it.low || 0) || a.dist - b.dist);
     const placed = [], now = performance.now();
     // the panels along the top of the screen (main.js lists them): labels step down below them instead of hiding behind
     if (this.avoid && now - (this.avoidAt || 0) > 400) {

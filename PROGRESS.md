@@ -506,3 +506,11 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
   the Roblox game (`ModernCity_Flags`, `FlagWave`). Drawn in code from the official layouts, no models or picture files.
 - The North Carolina flag reads the right way round from both sides. Flags out of view or far away do not move (0.04 ms a frame).
 - Checked at 1280x720, 1080x810 and 852x393: all three levels, the hub tour, no errors.
+
+## Web City brought in line with Roblox (2026-12-26)
+- All city parts, colours, materials, signs, trees and vehicles were read again from the Roblox place and written by `bioforce-web/tools/sync_city.py` (part numbers stay the same, so the course and yard files still fit).
+- `src/world/vehicles.js`: 109 vehicles now move (cars, robotaxis, police, buses, subway, metro, maglev, planes, helicopters, air taxis, drones, lifts) with the same routes, speeds and clock as `CityLifeClient` in Roblox. Cars are drawn by code (`car()`), because Creator Store meshes may not leave Roblox.
+- `src/world/life.js`: 211 trees in their Roblox colours, 17 canal animals, 16 plant tags with a fact (they give way to the course signs).
+- Signs on buses, taxis and drones ride along.
+- Fixed on the way: the litter counter stayed on screen in the hub; the canal had lost its blue; leaves right in front of the camera now fade.
+- Found by the comparison: in Roblox 45 cars drove tail first and the police light bars sat off centre. Both fixed in Studio and saved (version 730).

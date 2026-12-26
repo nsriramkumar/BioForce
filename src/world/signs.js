@@ -155,6 +155,7 @@ export async function loadSigns(scene, billboards, base = './', { lowDetail = fa
   const plane = new THREE.PlaneGeometry(1, 1);
   const textureCache = new Map();
   let surfaces = 0, boards = 0;
+  const moving = [];   // signs on buses, taxis, drones ...: [vehicle number, mesh]
   for (const s of data.signs) {
     if (s.x.some(x => x === 'Biodiversity Review' || x.includes('Biodiversity Topics:'))) continue;   // boards hidden in the Roblox game too
     const t = data.templates[s.t - 1];
@@ -194,7 +195,7 @@ export async function loadSigns(scene, billboards, base = './', { lowDetail = fa
       m.matrixAutoUpdate = false;
       m.matrix.copy(new THREE.Matrix4().makeTranslation(pos.x, pos.y, pos.z).multiply(rot).multiply(local));
       m.renderOrder = 2;
-      group.add(m);
+      if (s.mv !== undefined) moving.push([s.mv, m]); else group.add(m);
       surfaces++;
     } else {
       // BillboardGui: Size offsets in pixels; StudsOffset is in camera space (up on screen ~ world up here),
@@ -211,5 +212,5 @@ export async function loadSigns(scene, billboards, base = './', { lowDetail = fa
     }
   }
   scene.add(group);
-  return { group, surfaces, boards };
+  return { group, surfaces, boards, moving };
 }

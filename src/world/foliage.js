@@ -58,9 +58,13 @@ export function crownMaterial() {
   material = new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.9, vertexColors: true });
   material.onBeforeCompile = sh => {
     // both sides of a leaf card are lit like the round crown, so no card turns black
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);')
+      // leaves right in front of the camera fade away, so a tree never hides the player
+      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+        float leafNear = smoothstep(7., 15., length(vViewPosition));
+        if (leafNear < 1. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= leafNear) discard;`);
   };
-  material.customProgramCacheKey = () => 'leaf-crown';
+  material.customProgramCacheKey = () => 'leaf-crown-fade';
   return material;
 }
 
