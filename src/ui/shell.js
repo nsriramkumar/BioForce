@@ -393,7 +393,7 @@ export class Hub {
       <div style="margin-top:4px;font-size:18px;color:rgb(120,90,150)">${biome.displayName} - ${topic.displayName}</div>
       <div class="grid" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>`;
     const grid = card.querySelector('.grid');
-    const diffs = [['Easy', '🌱 Easy', [70, 190, 95]], ['Medium', '🔥 Medium', [255, 155, 40]], ['Hard', '⚡ Hard', [206, 40, 62]]];
+    const diffs = [['Easy', '🌱 Easy', [28, 124, 62]], ['Medium', '🔥 Medium', [176, 78, 8]], ['Hard', '⚡ Hard', [178, 28, 52]]];
     const unlocked = 1 + (this.progress.hasPassed('Easy') ? 1 : 0) + (this.progress.hasPassed('Easy') && this.progress.hasPassed('Medium') ? 1 : 0);
     const stars = this.progress.stars();
     // the level to play next: the first open one without a star; gold edge and "Start here!"
@@ -409,10 +409,12 @@ export class Hub {
       grid.appendChild(b);
       return b;
     };
+    // stars you have are gold, stars still to get keep the colour of the words
+    const starLine = n => (n ? `<span style="color:rgb(255,214,60)">${'★'.repeat(n)}</span>` : '') + '☆'.repeat(3 - n);
     diffs.forEach(([d, label, color], i) => {
       const locked = i + 1 > unlocked;
       const best = stars['ModernCity_' + d] || 0, saved = this.progress.resume?.('ModernCity_' + d);
-      const b = chunky(locked ? `🔒 ${d}\nPass the ${i === 1 ? 'Easy' : 'Medium'} quiz first` : `${label}  ${'⭐'.repeat(best)}${'☆'.repeat(3 - best)}\n${saved ? '💾 Go on from stage ' + saved : (i === next ? '👉 Start here! ' : '') + LEVEL_FEEL[i]}`, color, locked, () => { this.hide(); this.onStart('ModernCity_' + d); });
+      const b = chunky(locked ? `🔒 ${d}\nPass the ${i === 1 ? 'Easy' : 'Medium'} quiz first` : `${label}  ${starLine(best)}\n${saved ? '💾 Go on from stage ' + saved : (i === next ? '👉 Start here! ' : '') + LEVEL_FEEL[i]}`, color, locked, () => { this.hide(); this.onStart('ModernCity_' + d); });
       b.style.fontSize = '17px'; b.style.padding = '6px 4px';
       if (i === next) b.style.border = '5px solid rgb(255,200,40)';
     });

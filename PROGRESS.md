@@ -480,3 +480,7 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
   tiles and the Music button; the pill drops the biome name where there is no room, never the stage; floating signs step out
   from behind the menu tiles; long mission hints shrink instead of being cut.
 - Checked with tools/qa_views.js: 144 screens each at 667x375 and 1280x720; looked at levels at 667x375, 844x390, 1024x768, 1280x720.
+
+## 2026-12-26 (later): Pick Your Challenge card
+- Easy, Medium and Hard have deeper colours, so their words are white on every button. Stars you have are gold; stars still
+  to get have the colour of the words. Same in the Roblox game.
