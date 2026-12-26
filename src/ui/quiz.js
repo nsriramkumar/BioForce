@@ -113,7 +113,7 @@ export class Quiz {
     addEventListener('resize', () => { if (this.open) this.fit(); });
   }
 
-  // StartBiomeQuiz: attempt = { difficulty, questions, canRetry, retry, paidScore, leavesPerQuestion }
+  // StartBiomeQuiz: attempt = { difficulty, questions, canRetry, retry, paidScore, leavesPerQuestion, completionLeaves, onAnswer }
   start(attempt, onFinished) {
     this.attempt = attempt; this.onFinished = onFinished;
     this.current = 1; this.score = 0; this.rights = {}; this.reflection = this.missionList = null; this.stopThinking(); this.missed = []; this.pages = []; this.reviewIndex = 0; this.results = false;
@@ -171,6 +171,7 @@ export class Quiz {
     const correct = option === q.correctIndex;
     if (correct) this.score++;
     this.rights[q.stage] = correct;
+    this.attempt.onAnswer?.(this.score, this.current === 5);  // right answers are paid at once, the level with a pass
     let selectedText, correctText;
     this.answers.forEach((a, i) => {
       const from = this.displayOptions[i], text = q.options[from - 1];
@@ -202,11 +203,15 @@ export class Quiz {
     if (this.failed) this.pages.push(a.canRetry
       ? "Let's look at what you missed. Then you can try again! 💪"
       : "Let's look at what you missed. Then you'll play this level again. 💪");
-    const quizLeaves = Math.max(0, score - (a.paidScore || 0)) * a.leavesPerQuestion, taskLeaves = a.taskLeaves || 0;
-    let leavesLine = a.paidScore != null
-      ? `🍃 +${quizLeaves + taskLeaves} Leaves  ·  ${Math.max(0, score - a.paidScore)} more right than your first try`
-      : `🍃 +${quizLeaves + taskLeaves} Leaves  ·  Quiz +${quizLeaves}`;
-    leavesLine += (taskLeaves > 0 ? `  ·  Eco tasks +${taskLeaves}` : '') + '\n\n';
+    // the Leaves for finishing the level and for the eco tasks come only with a passed quiz
+    const quizLeaves = Math.max(0, score - (a.paidScore || 0)) * a.leavesPerQuestion;
+    const levelLeaves = a.completionLeaves || 0, taskLeaves = this.failed ? 0 : a.taskLeaves || 0;
+    let leavesLine = `🍃 +${quizLeaves + taskLeaves + (this.failed ? 0 : levelLeaves)} Leaves`;
+    if (!this.failed && levelLeaves > 0) leavesLine += `  ·  Level +${levelLeaves}`;
+    leavesLine += a.paidScore != null ? `  ·  ${Math.max(0, score - a.paidScore)} more right than before` : `  ·  Quiz +${quizLeaves}`;
+    if (taskLeaves > 0) leavesLine += `  ·  Eco tasks +${taskLeaves}`;
+    if (this.failed && levelLeaves > 0) leavesLine += `\nPass the quiz to earn +${levelLeaves} for finishing the level!`;
+    leavesLine += '\n\n';
     if (this.missed.length === 0) this.pages.push(leavesLine + 'Great work! You can continue when you are ready.');
     else {
       if (!this.failed) this.pages.push(this.missed.length === 1 ? "Great work! Let's look at the one you missed." : "Great work! Let's look at what you missed.");

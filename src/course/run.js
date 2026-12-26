@@ -3,7 +3,8 @@
 //  - falls (16 studs below your last course footing with nothing of the course below you)
 //  - the toxic sweeper bar, route fall zones, bounce pads (85) and route springs (72)
 //  - Leaf pickups (+1, back after 20 s), the habitat bridge prompt, the finish and the extended trail
-//  - Leaves: 50 / 75 / 100 for finishing, 10 for the extended trail
+//  - Leaves: 50 / 75 / 100 for finishing, paid only after a passed quiz (4 or 5 out of 5); 25 per right answer, paid at
+//    once and kept whatever the score; 25 / 45 / 65 for the extended trail
 //  - the level briefing, stage lessons, the end-of-course quiz (Phase 4) and what follows it: stars, the trail choice,
 //    the Biome Complete card
 //  - the City eco mission after the quiz (Phase 5a): GameManager startPostQuiz and EcoActionWorld.onAction,
@@ -332,10 +333,6 @@ export class Run {
       if (this.controller.position.distanceTo(f) > 12) this.spawnAt({ feet: v2.set(f.x, f.y + 2, f.z).clone(), look: this.course.data.routeDir });
     }
     this.saveStage(null);                     // at the finish: nothing left to go on from
-    if (this.completionPaidRun !== this.runId) {
-      this.completionPaidRun = this.runId;
-      this.pay(COMPLETION_LEAVES[this.course.difficulty], 'for finishing the course');
-    }
     // Real players draw 5 questions from the bank, skipping ones they have seen (QuizMemory)
     const questions = this.bank.draw(this.course.difficulty);
     this.phase = 'quiz';
@@ -347,18 +344,29 @@ export class Run {
       canRetry: this.quizRetryRun !== runId, retry: this.quizRetryRun === runId,
       paidScore: this.quizPaidRun === runId ? this.quizPaidScore : undefined,
       leavesPerQuestion: LEAVES_PER_QUESTION, taskLeaves: 0,
+      completionLeaves: COMPLETION_LEAVES[this.course.difficulty],
+      onAnswer: (score, complete) => {
+        if (this.runId !== runId || this.phase !== 'quiz') return;
+        this.payQuiz(score);
+        if (complete && score >= PASS_SCORE) this.payCompletion();
+      },
     }, (score, choice) => { if (this.runId === runId && this.phase === 'quiz') this.quizFinished(score, choice); });
   }
 
+  // Every right answer is paid when it is given, so a player who leaves early or does not pass keeps those Leaves.
+  // A Restart Quiz only tops up to the better score; the same answers are never paid twice.
   payQuiz(score) {
-    if (this.quizPaidRun === this.runId) {
-      // a Restart Quiz only tops up to the better score; the same answers are never paid twice
-      const extra = score - this.quizPaidScore;
-      if (extra > 0) { this.quizPaidScore = score; this.pay(extra * LEAVES_PER_QUESTION, 'for the quiz'); }
-      return;
+    if (this.quizPaidRun !== this.runId) { this.quizPaidRun = this.runId; this.quizPaidScore = 0; }
+    const extra = score - this.quizPaidScore;
+    if (extra > 0) { this.quizPaidScore = score; this.payQuiet(extra * LEAVES_PER_QUESTION); }   // the results page shows the sum
+  }
+
+  // When the fifth answer makes the quiz a pass: the Leaves for finishing the course (once per run) and for a mission done before the quiz
+  payCompletion() {
+    if (this.completionPaidRun !== this.runId) {
+      this.completionPaidRun = this.runId;
+      this.payQuiet(COMPLETION_LEAVES[this.course.difficulty]);                                    // on the results page too
     }
-    this.quizPaidRun = this.runId; this.quizPaidScore = score;
-    this.pay(score * LEAVES_PER_QUESTION, 'for the quiz');
     if (this.taskLeavesRun === this.runId) {
       // a mission finished before the quiz is paid with the quiz (no City mission comes before it)
       const owed = this.taskLeavesOwed; this.taskLeavesRun = null; this.taskLeavesOwed = 0;
@@ -367,7 +375,7 @@ export class Run {
   }
 
   payTask() {
-    if (this.quizPaidRun === this.runId) this.pay(LEAVES_PER_TASK, 'for the eco mission');
+    if (this.trailUnlocked()) this.pay(LEAVES_PER_TASK, 'for the eco mission');            // quiz passed
     else { this.taskLeavesOwed = (this.taskLeavesRun === this.runId ? this.taskLeavesOwed : 0) + LEAVES_PER_TASK; this.taskLeavesRun = this.runId; }
   }
 
@@ -375,7 +383,6 @@ export class Run {
   quizFinished(score, choice) {
     const passed = score >= PASS_SCORE;
     Warmup.quizCompleted(this.course.difficulty, this.quiz.rights);
-    this.payQuiz(score);
     if (passed) {
       Progress.passed(this.course.difficulty);
       // Star rating: pass the quiz, finish with no falls, and get a perfect 5/5

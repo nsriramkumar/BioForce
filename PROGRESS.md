@@ -484,3 +484,10 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
 ## 2026-12-26 (later): Pick Your Challenge card
 - Easy, Medium and Hard have deeper colours, so their words are white on every button. Stars you have are gold; stars still
   to get have the colour of the words. Same in the Roblox game.
+
+## 2026-12-26 (evening): Leaves for finishing a level come with a passed quiz
+- The +50 / +75 / +100 for a level is paid when the quiz is passed (4 or 5 out of 5), not at the finish. Leaving before
+  the quiz or scoring lower pays nothing for the level.
+- Every right answer still pays +25, whatever the score, and now at once, so leaving in the middle keeps those Leaves.
+- The results page lists Level and Quiz, or says how much a pass would add. Same in the Roblox game.
+- Checked through the real quiz screens: left after 3 questions, 1/5, 3/5, 4/5, 5/5, Restart Quiz; 1280x720 and 667x375.

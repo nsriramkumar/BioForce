@@ -136,7 +136,7 @@ let lessonIndex = 0;
 
 const menu = new GameMenu({
   catalog: content.LeafCatalog, wallet, avatarShop, trails, powerUps, run, book, gear, quality, audio: cityAudio,
-  earnLine: 'Earn Leaves by finishing courses (+50 Easy, +75 Medium, +100 Hard), +25 per quiz answer you get right, +50 for finishing a set of eco tasks, '
+  earnLine: 'Earn Leaves by finishing courses and passing the quiz (+50 Easy, +75 Medium, +100 Hard), +25 per quiz answer you get right, +50 for finishing a set of eco tasks, '
     + '+25 for each piece of City litter in the right bin, +25 Easy, +45 Medium or +65 Hard for an Extended Trail, +250 per finished Species Book page, +500 for all 36 species, '
     + 'and Daily rewards. Lessons and the final quiz are never skipped.',
   inCourse: () => mode === 'course',
