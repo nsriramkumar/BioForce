@@ -104,7 +104,7 @@ const gear = new Gear(content.GearUnlocks, species, scene, camera, controller);
 const trails = new Trails(scene, camera, collider);
 const powerUps = new PowerUps(controller);
 run.cityEco = cityEco; run.species = species;
-billboards.avoid = () => [run.hud.level, cityEco.hud];   // floating labels stay clear of these
+billboards.avoid = () => [run.hud.level, cityEco.hud, menu.dock];   // floating labels stay clear of these
 run.hud.balance.style.display = 'none';            // the dock carries the Leaves pill
 const cardOpen = () => run.lesson.open || run.quiz.open || run.starsCard.card.style.display !== 'none';
 cityEco.cardOpen = () => run.lesson.open || run.quiz.open;
@@ -227,6 +227,7 @@ addEventListener('resize', () => {
 character.root.visible = false;
 if (input.touchUI) input.touchUI.style.display = 'none';
 run.hud.level.style.display = 'none';
+menu.onFit = () => { run.hud.fitLevel(); cityEco.refresh(); if (mode === 'hub') hub.fit(); };   // tiles or screen changed: the top panels make room
 menu.offscreen = true; menu.setHidden(false); menu.pills.style.display = 'none';
 const splash = new Splash({ speciesTotal: content.SpeciesBook.Total || 36, speciesFound: species.count(), facts: content.SpeciesBook.List || [] });
 loading.style.opacity = '0';

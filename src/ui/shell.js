@@ -320,6 +320,11 @@ export class Hub {
     this.portals.style.left = best.cx + 'px';
     this.portals.style.top = best.cy + 'px';
     this.portals.style.transform = `translate(-50%,-50%) scale(${Math.max(best.s, 0.3)})`;
+    // small phones: the pill moves beside the menu tiles instead of sliding under them
+    const wide = Math.min(310, w - 24), under = d && d.top < 104 && d.bottom > 64 && w / 2 - wide / 2 < d.right + 8;
+    const room = under ? w - d.right - 20 : wide;
+    this.pill.style.width = Math.min(wide, room) + 'px';
+    this.pill.style.left = under ? d.right + 10 + room / 2 + 'px' : '50%';
   }
 
   show() { this.gui.style.display = 'block'; this.fit(); setTimeout(() => this.fit(), 60); this.closeCards(); }

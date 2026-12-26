@@ -14,11 +14,38 @@ export const ROUTE_STYLES = { // CourseExpansion THEME.ModernCity.names, ICON an
   Islands: ['🏝️', 'Rooftop Hop', 1], Drift: ['🛶', 'Hover Pads', 2], Bounce: ['🦘', 'Spring Roofs', 3],
   Spin: ['🌀', 'Turntables', 3], Rise: ['↕', 'Window Lifts', 2],
 };
-const ACCENT = 'rgb(60,230,255)';          // THEME.ModernCity.accent
-const BLADE = [100 / 255, 1, 35 / 255];     // BiomeObstacles green bar
+const ACCENT = 'rgb(120,214,236)';         // THEME.ModernCity.accent, light enough to read on the dark sign
+const BLADE = [214 / 255, 52 / 255, 40 / 255]; // BiomeObstacles danger bar: clear red (was green)
 
 export function cfMatrix(cf) {
   return new THREE.Matrix4().set(cf[3], cf[4], cf[5], cf[0], cf[6], cf[7], cf[8], cf[1], cf[9], cf[10], cf[11], cf[2], 0, 0, 0, 1);
+}
+
+// ObbyMechanics BounceMark: an orange frame and the word BOUNCE on top of the mat, readable for a player walking along `way`
+const bouncePictures = new Map();
+function bounceMark(b, way) {
+  const m = cfMatrix(b.cf), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
+  m.extractBasis(x, y, z);
+  const alongX = Math.abs(x.dot(way)) > Math.abs(z.dot(way));
+  const on = (alongX ? x : z).clone(); if (on.dot(way) < 0) on.negate();
+  const w = alongX ? b.size[2] : b.size[0], h = alongX ? b.size[0] : b.size[2];
+  const key = `${w.toFixed(1)}|${h.toFixed(1)}`;
+  if (!bouncePictures.has(key)) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), k = 40;
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    g.strokeStyle = 'rgb(236,142,44)'; g.lineWidth = 16; g.beginPath(); g.roundRect(22, 22, c.width - 44, c.height - 44, 10); g.stroke();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 100px Montserrat,system-ui,sans-serif';
+    g.font = `900 ${Math.floor(100 * Math.min(c.width * 0.74 / g.measureText('BOUNCE').width, c.height * 0.4 / 100, 1.5))}px Montserrat,system-ui,sans-serif`;
+    g.fillText('BOUNCE', c.width / 2, c.height / 2);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; bouncePictures.set(key, t);
+  }
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: bouncePictures.get(key), transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const right = on.clone().cross(y);
+  mesh.matrixAutoUpdate = false;
+  mesh.matrix.makeBasis(right, on, y).setPosition(new THREE.Vector3(b.cf[0], b.cf[1], b.cf[2]).addScaledVector(y, b.size[1] / 2 + 0.03));
+  mesh.receiveShadow = true; mesh.name = 'BounceMark';
+  return mesh;
 }
 
 export function partMesh(p, materials, origin = null) {
@@ -90,7 +117,7 @@ export class CourseRuntime {
         collider: chunks.length ? { object, mesh: meshFromTriangles(chunks), carry: m.carry } : null });
     }
 
-    // the toxic sweeper's green bar
+    // the toxic sweeper's red bar
     this.blades = c.blades.map(b => {
       const mesh = new THREE.Mesh(shapeGeometry[0], materialFor('neon', BLADE, 0));
       mesh.matrixAutoUpdate = false;
@@ -100,11 +127,14 @@ export class CourseRuntime {
 
     // Leaf pickups on the harder routes: +1 Leaf, back 20 seconds after it is taken
     this.leaves = c.leaves.map(pos => {
-      const mesh = partMesh([3, ...pos, 0, 0, 0, 1, 2.2, 2.2, 2.2, 110 / 255, 230 / 255, 90 / 255, materials.indexOf('neon'), 0, 0], materials);
+      const mesh = partMesh([3, ...pos, 0, 0, 0, 1, 2.2, 2.2, 2.2, 150 / 255, 215 / 255, 130 / 255, materials.indexOf('glass'), 0.45, 0], materials);
       group.add(mesh);
       const sign = billboards.add({ pos, el: el('🍃', 'display:flex;align-items:center;justify-content:center;line-height:1'), studs: [3, 3], maxDistance: 90, fontScale: 0.8 });
       return { pos: new THREE.Vector3(...pos), mesh, sign, back: 0, lastTaken: -Infinity };
     });
+
+    // bounce mats: a black trampoline with an orange edge and the word BOUNCE, facing the player on the way in
+    for (const b of c.bounce) group.add(bounceMark(b, new THREE.Vector3(...c.routeDir)));
 
     // route signs (CourseExpansion sign(): 9 x 2.7 studs, 7 studs above the first pad, seen within 60)
     for (const s of c.signs) {

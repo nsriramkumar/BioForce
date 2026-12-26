@@ -6,6 +6,7 @@
 //  - a sorting station beside every checkpoint and at the finish
 // Like the Roblox server, what you picked up and sorted lasts for this visit (a page reload starts fresh).
 // Litter and station spots: data/eco_runtime.json (worked out in Studio with CityEco's own rules).
+import { topSpace, topCentre } from '../ui/topSpace.js';
 import * as THREE from 'three';
 import { PartList, SHAPE, CF, ANG, mul, cfToMatrix, posOf, rgb, css, lerp } from '../world/kit.js';
 
@@ -253,7 +254,8 @@ export class CityEco {
     this.hud.style.display = show ? 'block' : 'none';
     const scale = Math.min(1, Math.max(0.78, Math.min((innerWidth - 40) / 400, (innerHeight - 200) / 300)));
     this.hud.style.transform = `translateX(-50%) scale(${scale})`;
-    this.hud.style.top = innerHeight < 480 ? '56px' : '110px';
+    const top = innerHeight < 480 ? 56 : 110;
+    this.hud.style.top = top + 'px'; this.hud.style.left = topCentre(topSpace(top, top + 64 * scale), 384 * scale) + 'px';
     this.hud.querySelector('.count').textContent = `♻️ Sorted ${this.course ? this.sortedCount(this.course) : 0}/${total}`;
     this.slots.forEach((s, i) => {
       const c = this.carried[i], kind = c && this.C.Kinds[c.kind];

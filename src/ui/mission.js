@@ -50,6 +50,7 @@ export class MissionTracker {
   fitCard() {
     const text = this.q('.text'), hint = this.q('.hint');
     text.style.height = 'auto';
+    hint.style.fontSize = ''; for (let px = 15; px >= 12 && hint.scrollWidth > hint.clientWidth + 1; px--) hint.style.fontSize = px + 'px';   // long station names
     const lines = Math.max(42, text.scrollHeight), top = 58 + lines + 5;
     hint.style.top = top + 'px'; this.h = top + 24 + 10; this.card.style.height = this.h + 'px';
   }

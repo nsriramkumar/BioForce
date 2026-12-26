@@ -28,15 +28,15 @@ const stopKeys = node => { for (const ev of ['pointerdown', 'pointermove', 'poin
 // Dock tiles: [id, icon, caption, colour, order, where] — where: 'both' | 'course' | 'hub'
 const TILES = [
   ['hub', '🏠', 'HUB', [40, 160, 190], 5, 'course'],
-  ['species', '📖', 'SPECIES', [40, 185, 165], 10, 'both'],
+  ['species', '📖', 'SPECIES', [20, 170, 150], 10, 'both'],
   ['gear', '🧭', 'GEAR', [240, 170, 50], 12, 'hub'],
-  ['skip', '⏭', 'SKIP', [255, 190, 40], 20, 'course'],
+  ['skip', '⏭', 'SKIP', [245, 168, 30], 20, 'course'],
   ['help', '❓', 'HELP', [90, 160, 255], 21, 'both'],
   ['lessons', '📚', 'LESSONS', [255, 170, 60], 22, 'both'],
-  ['shop', '🛒', 'SHOP', [255, 130, 60], 25, 'both'],
-  ['leaders', '🏆', 'LEADERS', [255, 200, 60], 31, 'hub'],
-  ['settings', '⚙️', 'SETTINGS', [120, 140, 170], 90, 'both'],
-  ['rate', '⭐', 'RATE', [255, 190, 40], 94, 'both'],
+  ['shop', '🛒', 'SHOP', [255, 116, 52], 25, 'both'],
+  ['leaders', '🏆', 'LEADERS', [86, 92, 230], 31, 'hub'],
+  ['settings', '⚙️', 'SETTINGS', [150, 178, 216], 90, 'both'],
+  ['rate', '⭐', 'RATE', [140, 84, 232], 94, 'both'],
 ];
 const SHOP_TABS = [{ page: 'Store', icon: '🌈', text: 'Trails' }, { page: 'Leaf Shop', icon: '⚡', text: 'Power Ups' },
   { page: 'Daily', icon: '🎁', text: 'Daily' }, { page: 'Avatars', icon: '🦊', text: 'Avatars' }];
@@ -78,26 +78,37 @@ export class GameMenu {
     const dock = this.dock = el('div', 'position:fixed;z-index:20;transform-origin:top left;user-select:none');
     dock.className = 'bf-dock';
     stopKeys(dock);
-    this.balance = el('div', `position:relative;height:44px;border-radius:12px;background:rgb(24,44,58);border:3px solid ${css(C.gold)};box-sizing:border-box;
+    this.balance = el('div', `position:relative;height:44px;border-radius:18px;border:3px solid transparent;box-sizing:border-box;
+      background:linear-gradient(rgb(38,78,88),rgb(14,30,42)) padding-box,linear-gradient(rgb(255,238,168),rgb(222,156,52)) border-box;
       display:flex;align-items:center;gap:6px;padding-left:6px;font-size:26px;${capStyle}`, '<span style="-webkit-text-stroke:0">🍃</span><span class="n">0</span>');
     dock.appendChild(this.balance);
     this.grid = el('div', 'display:grid;margin-top:14px');
     dock.appendChild(this.grid);
     this.tiles = {};
     for (const [id, icon, text, color, order, where] of TILES) {
-      const b = el('button', `position:relative;width:68px;height:68px;padding:0;border:0;background:none;cursor:pointer;order:${order};transition:transform .12s`);
-      const top = lerp(color, [255, 255, 255], 0.35);
-      b.innerHTML = `<div style="position:absolute;left:0;top:0;width:68px;height:56px;border-radius:12px;border:3px solid ${INK};box-sizing:border-box;overflow:hidden;
-          background:linear-gradient(${css(top)},${css(color)})">
-          <div style="position:absolute;left:6px;top:4px;right:6px;height:30%;border-radius:10px;background:rgba(255,255,255,.3)"></div>
-          <div class="ic" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px">${icon}</div></div>
-        <div class="badge" style="display:none;position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:rgb(235,60,70);border:2px solid ${INK};
+      // the raised button of the Roblox game (UITheme.iconTile): it sinks when pressed, and the word sits on its own dark label
+      const white = [255, 255, 255], ink = [18, 32, 40];
+      const b = el('button', `position:relative;width:68px;height:68px;padding:0;border:0;background:none;cursor:pointer;order:${order};transition:transform .16s cubic-bezier(.3,1.6,.5,1)`);
+      b.innerHTML = `<div style="position:absolute;left:0;top:5px;width:68px;height:52px;border-radius:18px;background:${css(lerp(color, ink, 0.5))};box-shadow:0 0 0 2.5px ${INK}"></div>
+        <div class="face" style="position:absolute;left:0;top:0;width:68px;height:52px;border-radius:18px;overflow:hidden;transition:transform .12s,box-shadow .16s;
+          box-shadow:0 0 0 2.5px ${INK};background:linear-gradient(162deg,${css(lerp(color, white, 0.38))},${css(color)} 50%,${css(lerp(color, ink, 0.22))})">
+          <div style="position:absolute;left:12px;top:4px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.24)"></div>
+          <div style="position:absolute;left:5px;top:3px;right:5px;height:46%;border-radius:14px;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.03))"></div>
+          <div style="position:absolute;inset:1.5px;border-radius:16px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75)"></div>
+          <div class="ic" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px;padding-bottom:3px;box-sizing:border-box;filter:drop-shadow(0 2px 1px rgba(10,20,30,.35))">${icon}</div></div>
+        <div class="badge" style="display:none;position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:rgb(205,35,50);border:2px solid ${INK};
           box-sizing:border-box;font:13px ${FONT};color:#fff;line-height:18px">!</div>
-        <div style="position:absolute;left:-4px;right:-4px;bottom:-2px;height:22px;font-size:15px;line-height:22px;text-align:center;white-space:nowrap;${capStyle}">${text}</div>`;
-      b.onpointerenter = () => { b.style.transform = 'scale(1.08)'; };
-      b.onpointerleave = () => { b.style.transform = ''; };
-      b.onpointerdown = () => { b.style.transform = 'scale(.92)'; };
-      b.onpointerup = () => { b.style.transform = 'scale(1.08)'; };
+        <div style="position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);padding:0 4px;height:1.4em;line-height:1.4em;border-radius:9px;white-space:nowrap;
+          font-family:${FONT};font-size:15px;color:#fff;background:${css(lerp(ink, color, 0.12))};box-shadow:0 0 0 1.5px ${css(lerp(color, white, 0.3))}">${text}</div>`;
+      const face = b.querySelector('.face'), glow = css(lerp(color, white, 0.35));
+      const pose = (size, down, light) => {
+        b.style.transform = size === 1 ? '' : `scale(${size})`; face.style.transform = down ? `translateY(${down}px)` : '';
+        face.style.boxShadow = `0 0 0 2.5px ${INK}` + (light ? `,0 0 0 7px ${glow.replace('rgb(', 'rgba(').replace(')', ',.5)')}` : '');
+      };
+      b.onpointerenter = () => pose(1.07, -1, true);
+      b.onpointerleave = () => pose(1, 0, false);
+      b.onpointerdown = () => pose(0.97, 4, true);
+      b.onpointerup = b.onpointercancel = () => pose(1, 0, false);
       b.onclick = e => { e.currentTarget.blur(); this.tile(id); };
       b.dataset.where = where;
       this.grid.appendChild(b);
@@ -125,6 +136,7 @@ export class GameMenu {
   setHidden(hide) {
     this.busy = hide;
     this.dock.style.display = hide || this.hiddenGui || this.offscreen ? 'none' : 'block';
+    this.onFit?.();
     if (hide && this.isOpen && !this.shopPage) this.close();
   }
 
@@ -152,6 +164,7 @@ export class GameMenu {
       captions(s);
       this.dock.style.left = '16px'; this.dock.style.top = `calc(50% + 10px - ${content * s / 2}px)`; this.dock.style.transform = `scale(${s})`;
     }
+    this.onFit?.();   // the panels along the top make room (main.js)
   }
 
   tile(id) {
@@ -574,9 +587,9 @@ export class GameMenu {
 
   // ---------------- top pills: Music, Hide GUI ----------------
   buildPills() {
-    const row = this.pills = el('div', 'position:fixed;right:12px;top:12px;display:flex;gap:6px;z-index:25');
+    const row = this.pills = el('div', 'position:fixed;right:12px;top:12px;display:flex;gap:6px;z-index:25'); row.className = 'bf-pills';
     stopKeys(row);
-    const pill = () => { const b = el('button', `height:32px;padding:0 12px;border:0;border-radius:16px;background:rgba(0,0,0,.65);color:#fff;font:700 14px ${GOTHAM};cursor:pointer;white-space:nowrap`); row.appendChild(b); return b; };
+    const pill = () => { const b = el('button', `height:32px;padding:0 12px;border:1.5px solid rgba(112,211,145,.65);box-sizing:border-box;border-radius:16px;background:rgba(18,32,40,.88);color:#fff;font:700 14px ${GOTHAM};cursor:pointer;white-space:nowrap`); row.appendChild(b); return b; };
     this.musicBtn = pill(); this.hideBtn = pill();
     this.musicBtn.onclick = e => { e.currentTarget.blur(); this.audio.setMusic(!this.audio.music); this.refreshMusic(); };
     this.hideBtn.onclick = e => { e.currentTarget.blur(); this.close(); this.hiddenGui = !this.hiddenGui; this.onHideGui?.(this.hiddenGui); this.setHidden(this.busy); this.refreshMusic(); };

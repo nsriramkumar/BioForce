@@ -55,18 +55,19 @@ export class Billboards {
     // the panels along the top of the screen (main.js lists them): labels step down below them instead of hiding behind
     if (this.avoid && now - (this.avoidAt || 0) > 400) {
       this.avoidAt = now;
-      this.walls = labels.length ? this.avoid().filter(e => e?.offsetParent !== undefined && e.offsetWidth).map(e => e.getBoundingClientRect()).filter(r => r.width > 4) : [];
+      this.walls = labels.length ? this.avoid().filter(e => e?.offsetParent !== undefined && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, tiles: e.classList.contains('bf-dock') }; }).filter(r => r.width > 4) : [];
     }
     for (const l of labels) {
-      const from = l.y;
+      const from = l.y, fromX = l.x;
       let clear = false, down = false;
       for (let i = 0; i < 8 && !clear; i++) {
         const wall = (this.walls || []).find(p => l.x < p.right && p.left < l.x + l.w && l.y < p.bottom + 3 && p.top < l.y + l.h + 3);
+        if (wall?.tiles) { l.x = wall.right + 12; continue; }   // the menu tiles: step out to their right
         if (wall) { l.y = wall.bottom + 4; down = true; continue; }
         const hit = placed.find(p => l.x < p.x + p.w && p.x < l.x + l.w && l.y < p.y + p.h + 3 && p.y < l.y + l.h + 3);
         if (hit) l.y = down ? hit.y + hit.h + 4 : hit.y - l.h - 4; else clear = true;
       }
-      const ok = clear && Math.abs(from - l.y) <= 130;
+      const ok = clear && Math.abs(from - l.y) <= 130 && l.x - fromX <= 120;
       if (ok) placed.push(l);
       l.it.el.style.opacity = ok ? '' : '0';
       l.it.el.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px)`;

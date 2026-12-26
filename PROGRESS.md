@@ -469,3 +469,14 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
   leaderboard titles never touch, avatar names are never cut.
 - Every icon is drawn in colour (some showed as plain black shapes); all words use the game's own fonts.
 - Checked with tools/qa_views.js: 144 screens each at 812x375, 1274x440, 1280x720 and 1024x768, nothing cut off.
+
+## 2026-12-26: realistic city, stylish menu tiles, small phones (together with the Roblox game, v671)
+- City materials follow the Roblox game: steel edges, neutral glass and concrete instead of glowing neon. The data files were
+  restyled with `restyle_city.py` (kept outside this repo, in bioforce-web/tools); only colours, materials and transparency change.
+- Course: concrete platforms, steel sky bridges, red danger bars ("RED BAR = DANGER"), black bounce mats that say BOUNCE,
+  calmer leaf pickups. Light a little calmer (exposure 1.08, bloom 0.14).
+- Menu: raised glossy tiles with the word on a dark label, gold-edged Leaves pill, dark glass Music / Hide GUI pills.
+- Small phones (`src/ui/topSpace.js`): the level pill, the litter counter and the hub pill centre themselves between the menu
+  tiles and the Music button; the pill drops the biome name where there is no room, never the stage; floating signs step out
+  from behind the menu tiles; long mission hints shrink instead of being cut.
+- Checked with tools/qa_views.js: 144 screens each at 667x375 and 1280x720; looked at levels at 667x375, 844x390, 1024x768, 1280x720.

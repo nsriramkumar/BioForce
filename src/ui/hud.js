@@ -3,6 +3,7 @@
 //    dark 75% fill, green outline, fully rounded, 310 x 40, 64 px from the top)
 //  - the Leaves balance pill (GameMenu "Balance": 🍃 and the count, gold outline)
 //  - Leaves toasts, a centred panel for choices, and the ProximityPrompt for the habitat bridge
+import { topSpace, topCentre } from './topSpace.js';
 const FONT = "'Fredoka One','Fredoka',system-ui,sans-serif";
 
 function div(css, html = '') { const d = document.createElement('div'); d.style.cssText = css; d.innerHTML = html; return d; }
@@ -13,7 +14,7 @@ export class Hud {
     document.body.appendChild(this.root);
     this.level = div(`position:absolute;left:50%;top:64px;transform:translateX(-50%);width:310px;max-width:calc(100vw - 24px);height:40px;
       display:block;line-height:35px;text-align:center;border-radius:20px;background:rgba(20,30,40,.75);
-      border:2.5px solid rgb(110,230,150);box-sizing:border-box;color:#fff;font:700 18px Gotham,Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;
+      border:2.5px solid rgb(110,230,150);box-sizing:border-box;color:#fff;font:700 18px/35px Gotham,Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;
       text-shadow:0 0 2px rgba(10,20,30,.7)`);
     this.root.appendChild(this.level);
     new ResizeObserver(() => this.fitLevel()).observe(this.level);   // shown again, or the window resized
@@ -31,14 +32,22 @@ export class Hud {
   }
 
   setLevel(difficulty, stage) {
-    const el = this.level; el.textContent = `🏙️ Modern City · ${difficulty} · Stage ${stage}/5`;
+    this.levelText = [`🏙️ Modern City · ${difficulty} · Stage ${stage}/5`, `${difficulty} · Stage ${stage}/5`];
+    this.level.textContent = this.levelText[0];
     // the web fonts run wider than Roblox's GothamBold 18: shrink a little so the stage number always shows
     requestAnimationFrame(() => this.fitLevel());
   }
   fitLevel() {
-    const el = this.level; el.style.fontSize = '18px';
-    el.style.top = innerHeight < 480 ? '10px' : '64px';   // phones held sideways: use the empty top edge, so the player stays in view
-    for (let px = 17; px >= 13 && el.scrollWidth > el.clientWidth; px--) el.style.fontSize = px + 'px';
+    const el = this.level, top = innerHeight < 480 ? 10 : 64;   // phones held sideways: use the empty top edge, so the player stays in view
+    const span = topSpace(top, top + 40), width = Math.min(310, span.width);
+    el.style.top = top + 'px'; el.style.width = width + 'px'; el.style.left = topCentre(span, width) + 'px';
+    // the smallest phones have little room beside the Music button: the biome name steps aside there, the stage never does
+    for (const text of this.levelText || [el.textContent]) {
+      if (el.textContent !== text) el.textContent = text;
+      // measured from the words themselves: scrollWidth rounds, and half a pixel too much already turns "2/5" into "2…"
+      const words = document.createRange(); words.selectNodeContents(el);
+      for (let px = 18; px >= 14; px--) { el.style.fontSize = px + 'px'; if (words.getBoundingClientRect().width <= el.clientWidth - 18) return; }
+    }
   }
   setLeaves(n) { this.balance.querySelector('#bf-leaves').textContent = String(n); }
 
