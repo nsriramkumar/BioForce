@@ -41,10 +41,13 @@ export class CityAudio {
     this.timer = setInterval(() => this.#schedule(), 100);
   }
 
+  // the HICOP obby is far from the City: no traffic there
+  setAway(away) { if (this.away === away) return; this.away = away; this.#levels(); }
+
   #levels() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    const amb = this.ambience ? (this.music ? 0.2 : 0.5) : 0;
+    const amb = this.ambience && !this.away ? (this.music ? 0.2 : 0.5) : 0;
     this.ambGain.gain.setTargetAtTime(amb, t, 0.6);              // eases like Roblox's 0.25-a-tick fade
     this.musGain.gain.setTargetAtTime(this.music ? 0.35 * 0.55 : 0, t, 0.6);
   }

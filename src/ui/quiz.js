@@ -53,7 +53,7 @@ export class Quiz {
     this.progress = el('div', `flex:1;min-width:0;padding-right:128px;color:#fff;font:calc(max(var(--m,15px),22px * var(--k)) * var(--tk,1))/1.15 ${FONT};${STROKE(1, .8)};
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis`);
     this.dotsEl = el('div', 'position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:7px');
-    this.dots = [1, 2, 3, 4, 5].map(() => {
+    this.dots = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(() => {
       const d = el('div', `width:18px;height:18px;box-sizing:border-box;border:2.5px solid ${INK};border-radius:50%;background:rgba(255,255,255,.45);
         color:#fff;font:12px/13px ${FONT};text-align:center;transition:transform .35s cubic-bezier(.34,1.56,.64,1)`);
       this.dotsEl.appendChild(d); return d;
@@ -117,7 +117,10 @@ export class Quiz {
   start(attempt, onFinished) {
     this.attempt = attempt; this.onFinished = onFinished;
     this.current = 1; this.score = 0; this.rights = {}; this.reflection = this.missionList = null; this.stopThinking(); this.missed = []; this.pages = []; this.reviewIndex = 0; this.results = false;
-    this.heading = `Modern City ${attempt.difficulty} Quiz`;
+    this.heading = attempt.title || `Modern City ${attempt.difficulty} Quiz`; this.icon = attempt.icon || '🏙️';
+    this.total = attempt.questions.length; this.pass = attempt.passScore || PASS_SCORE;          // the HICOP obby asks 10 and passes with 8
+    this.main.style.background = attempt.hicop ? 'linear-gradient(rgb(12,124,104),rgb(14,58,74))' : 'linear-gradient(rgb(60,110,210),rgb(28,40,100))';
+    this.dots.forEach((d, i) => { d.hidden = i >= this.total; d.style.display = i < this.total ? '' : 'none'; });
     this.open = true;
     this.main.style.display = 'flex';
     this.showQuestion();
@@ -146,8 +149,8 @@ export class Quiz {
     speech.stop(); this.speak.textContent = '🔊';
     this.answered = false; this.results = false;
     const q = this.attempt.questions[this.current - 1];
-    this.progress.textContent = `Q${this.current} of 5 · 🏙️ ${this.heading.replace(/ Quiz$/, '')}`;
-    for (let d = 1; d <= 5; d++) if (d === this.current) this.setDot(d, 'current'); else if (d > this.current) this.setDot(d, 'none');
+    this.progress.textContent = `Q${this.current} of ${this.total} · ${this.icon} ${this.heading.replace(/ Quiz$/, '')}`;
+    for (let d = 1; d <= this.total; d++) if (d === this.current) this.setDot(d, 'current'); else if (d > this.current) this.setDot(d, 'none');
     this.qText.textContent = q.question;
     // the client shows the choices in its own random order (displayOptions)
     this.displayOptions = [1, 2, 3, 4];
@@ -171,7 +174,7 @@ export class Quiz {
     const correct = option === q.correctIndex;
     if (correct) this.score++;
     this.rights[q.stage] = correct;
-    this.attempt.onAnswer?.(this.score, this.current === 5);  // right answers are paid at once, the level with a pass
+    this.attempt.onAnswer?.(this.score, this.current === this.total);  // right answers are paid at once, the level with a pass
     let selectedText, correctText;
     this.answers.forEach((a, i) => {
       const from = this.displayOptions[i], text = q.options[from - 1];
@@ -187,7 +190,7 @@ export class Quiz {
     this.setDot(this.current, correct ? 'right' : 'wrong');
     this.burst(correct);
     this.setFeedback((correct ? '🎉 Correct!' : '🤔 Not quite.') + (q.explanation ? '\n💡 ' + q.explanation : ''), correct ? 'rgb(20,120,40)' : 'rgb(180,30,30)', correct ? 'rgb(225,255,225)' : 'rgb(255,228,228)');
-    this.next.textContent = this.current < 5 ? 'Next Question' : 'See Results';
+    this.next.textContent = this.current < this.total ? 'Next Question' : 'See Results';
     this.next.style.display = 'block';
     this.fit();
   }
@@ -195,24 +198,24 @@ export class Quiz {
   showResults() {
     this.results = true;
     const a = this.attempt, score = this.score;
-    this.failed = score < PASS_SCORE;
+    this.failed = score < this.pass;
     this.progress.textContent = this.heading + (this.failed ? ' · Not passed yet' : ' · Passed!');
-    this.qText.textContent = this.failed ? `You scored ${score} out of 5. You need ${PASS_SCORE} to pass.` : `You scored ${score} out of 5!`;
+    this.qText.textContent = this.failed ? `You scored ${score} out of ${this.total}. You need ${this.pass} to pass.` : `You scored ${score} out of ${this.total}!`;
     for (const x of this.answers) x.b.style.display = 'none';
     this.pages = []; this.reviewIndex = 0;
-    if (this.failed) this.pages.push(a.canRetry
+    if (this.failed) this.pages.push(a.hicop ? "Let's look at what you missed. You can play the obby again any time! 💪" : a.canRetry
       ? "Let's look at what you missed. Then you can try again! 💪"
       : "Let's look at what you missed. Then you'll play this level again. 💪");
     // the Leaves for finishing the level and for the eco tasks come only with a passed quiz
     const quizLeaves = Math.max(0, score - (a.paidScore || 0)) * a.leavesPerQuestion;
     const levelLeaves = a.completionLeaves || 0, taskLeaves = this.failed ? 0 : a.taskLeaves || 0;
     let leavesLine = `🍃 +${quizLeaves + taskLeaves + (this.failed ? 0 : levelLeaves)} Leaves`;
-    if (!this.failed && levelLeaves > 0) leavesLine += `  ·  Level +${levelLeaves}`;
+    if (!this.failed && levelLeaves > 0) leavesLine += a.hicop ? `  ·  Obby +${levelLeaves}` : `  ·  Level +${levelLeaves}`;
     leavesLine += a.paidScore != null ? `  ·  ${Math.max(0, score - a.paidScore)} more right than before` : `  ·  Quiz +${quizLeaves}`;
     if (taskLeaves > 0) leavesLine += `  ·  Eco tasks +${taskLeaves}`;
     if (this.failed) {   // say what was paid, so it is not taken for the Leaves for finishing the level
       if (a.paidScore == null) leavesLine = `🍃 +${quizLeaves} Leaves for ${score} right ${score === 1 ? 'answer' : 'answers'}`;
-      if (levelLeaves > 0) leavesLine += `\n🔒 No Leaves for finishing the level. Get ${PASS_SCORE} right to earn +${levelLeaves}!`;
+      if (levelLeaves > 0) leavesLine += `\n🔒 No Leaves for finishing the ${a.hicop ? 'obby' : 'level'}. Get ${this.pass} right to earn +${levelLeaves}!`;
     }
     leavesLine += '\n\n';
     if (this.missed.length === 0) this.pages.push(leavesLine + 'Great work! You can continue when you are ready.');
@@ -231,7 +234,7 @@ export class Quiz {
     this.fit();
   }
 
-  finishText() { return this.failed ? 'Restart Level' : this.reflectionFor() || this.missionsFor() ? 'Next' : 'Finish'; }
+  finishText() { return this.attempt?.hicop ? 'Back to Hub' : this.failed ? 'Restart Level' : this.reflectionFor() || this.missionsFor() ? 'Next' : 'Finish'; }
   showPage(page) {
     if (page.title) { this.progress.textContent = page.progress; this.qText.textContent = page.title; }
     this.setFeedback(page.text || page, INK, 'rgb(255,252,235)');
@@ -239,10 +242,10 @@ export class Quiz {
   }
 
   // ---------- after a passed quiz: the reflection, then a real-life mission ----------
-  reflectionFor() { return this.failed || !this.attempt ? null : this.reflections?.Questions?.ModernCity?.[this.attempt.difficulty]; }
+  reflectionFor() { return this.failed || !this.attempt || this.attempt.hicop ? null : this.reflections?.Questions?.ModernCity?.[this.attempt.difficulty]; }
   missionsFor() {
     const m = this.missions;
-    if (!m || this.failed || !this.attempt || this.missionOffered || Save.get('realMission', null)) return null;
+    if (!m || this.failed || !this.attempt || this.attempt.hicop || this.missionOffered || Save.get('realMission', null)) return null;
     return m.Sets.ModernCity[this.attempt.difficulty].map(id => ({ id, ...m.Missions[id] }));
   }
   shuffled(list) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -333,7 +336,7 @@ export class Quiz {
         return;
       }
       this.afterResults();
-    } else if (this.current < 5) { this.current++; this.showQuestion(); }
+    } else if (this.current < this.total) { this.current++; this.showQuestion(); }
     else this.showResults();
   }
 
@@ -387,7 +390,7 @@ export class Quiz {
     this.answersEl.style.gridAutoRows = grid ? '1fr' : 'auto';    // every tile the same height
     // the progress dots belong to the questions; the other pages need the whole line for their title
     const dots = (width < 420 ? /^Q\d/ : /^(?!💡|💭|🌍)/u).test(this.progress.textContent);
-    this.dotsEl.style.display = dots ? 'flex' : 'none'; this.dotsEl.style.gap = width < 420 ? '3px' : '7px'; for (const d of this.dots) d.style.width = d.style.height = width < 420 ? '14px' : '18px'; this.progress.style.paddingRight = dots ? this.dotsEl.offsetWidth + 8 + 'px' : '0';
+    this.dotsEl.style.display = dots ? 'flex' : 'none'; const small = width < 420 || this.total > 5 && width < 640; this.dotsEl.style.gap = small ? '3px' : '7px'; for (const d of this.dots) { d.style.width = d.style.height = small ? '14px' : '18px'; d.style.fontSize = small || this.total > 5 ? '10px' : '12px'; } this.progress.style.paddingRight = dots ? this.dotsEl.offsetWidth + 8 + 'px' : '0';
     let k = 1;
     m.style.setProperty('--k', k);
     while (m.scrollHeight + edge > height && k > 0.5 + 1e-3) { k = Math.max(0.5, k - 0.08); m.style.setProperty('--k', k); }

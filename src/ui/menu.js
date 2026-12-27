@@ -144,6 +144,7 @@ export class GameMenu {
       const w = b.dataset.where;
       let show = w === 'both' || (w === 'course' && inCourse) || (w === 'hub' && !inCourse);
       if (id === 'lessons') show = show && this.onLessons.count() > 0;
+      if (id === 'skip') show = show && !this.inObby?.();   // the HICOP obby has no stages to skip
       b.style.display = show ? 'block' : 'none';
     }
     this.fitDock();

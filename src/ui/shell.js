@@ -274,8 +274,8 @@ export const TOUR = [
 
 // ---------------------------------------------------------------- Hub (biome portals)
 export class Hub {
-  constructor({ content, progress, onStart, onOpen }) {
-    Object.assign(this, { content, progress, onStart, onOpen });
+  constructor({ content, progress, onStart, onOpen, onHicop }) {
+    Object.assign(this, { content, progress, onStart, onOpen, onHicop });
     this.introDone = false;
     const gui = this.gui = el('div', `position:fixed;inset:0;z-index:15;display:none;pointer-events:none;font-family:${FONT}`);
     // level pill, as ClientController shows it in the hub
@@ -301,6 +301,14 @@ export class Hub {
       this.portals.appendChild(p);
       return p;
     });
+    // the Majestic Staircase with the HICOP obby at its top, under the portals
+    const h = this.hicopEl = el('button', `position:relative;grid-column:1/-1;height:104px;padding:0;border-radius:22px;border:5px solid rgb(255,212,36);box-sizing:border-box;overflow:hidden;cursor:pointer;
+      background:linear-gradient(90deg,rgba(6,38,104,.94),rgba(10,84,196,.72) 46%,rgba(10,84,196,.08)),rgb(10,84,196) url(assets/biomes/HICOP.jpg) center 42%/cover;text-align:left;color:#fff;font-family:${FONT}`);
+    h.append(el('div', `position:absolute;left:22px;top:12px;font-size:38px;line-height:1.1;color:rgb(255,220,70);${stroke(3)}`, '🛡️ HICOP OBBY'),
+      el('div', `position:absolute;left:24px;bottom:14px;font-size:21px;line-height:1.1;white-space:nowrap;${stroke(2)}`));
+    h.firstChild.dataset.keepColor = '';
+    h.onclick = e => { e.currentTarget.blur(); this.onHicop?.(); };
+    this.portals.appendChild(h);
     document.body.appendChild(gui);
     this.buildIntro();
     this.buildChallenge();
@@ -315,13 +323,14 @@ export class Hub {
     const regions = [[d ? d.right + pad : pad, top], [pad, d ? Math.max(top, d.bottom + pad) : top]];
     let best = null;
     for (const cols of [4, 2]) {
-      const gw = cols === 4 ? 4 * 220 + 3 * 18 : 2 * 220 + 18, gh = cols === 4 ? 200 : 2 * 200 + 18;
+      const gw = cols === 4 ? 4 * 220 + 3 * 18 : 2 * 220 + 18, gh = (cols === 4 ? 200 : 2 * 200 + 18) + 18 + 104;
       for (const [x0, y0] of regions) {
         const s = Math.min(1.1, (w - pad - x0) / gw, (h - pad - y0) / gh);
         if (!best || s > best.s + 0.02) best = { s, cols, cx: (x0 + w - pad) / 2, cy: (y0 + h - pad) / 2 };
       }
     }
     this.portals.style.gridTemplateColumns = `repeat(${best.cols},1fr)`;
+    this.hicopEl.lastChild.textContent = best.cols === 4 ? 'Majestic Staircase · Learn the 5 threats to nature' : 'Learn the 5 threats to nature';
     this.portals.style.left = best.cx + 'px';
     this.portals.style.top = best.cy + 'px';
     this.portals.style.transform = `translate(-50%,-50%) scale(${Math.max(best.s, 0.3)})`;
@@ -438,6 +447,7 @@ const STEPS = [
   { title: 'Beat the Stages', art: ['🏃', '⚡', '🏁'], color: [245, 130, 40], body: 'Jump through 5 stages. Fall, and you go back to your last checkpoint.' },
   { title: 'Eco Task + Quiz', art: ['♻️', '🧠', '✅'], color: [230, 80, 150], body: 'At the finish, do the eco task and quiz. Get 4 of 5 right to unlock the next level!' },
   { title: 'Earn Leaves', art: ['🍃', '🛒', '✨'], color: [235, 175, 40], body: 'Earn Leaves by playing. Spend them on trails, avatars and power-ups.' },
+  { title: 'Need Help with HICOP?', art: ['🛡️', '🏰', '💡'], color: [10, 84, 196], body: 'Tap the Majestic Staircase in the hub and play the HICOP Obby. It teaches you all 5 letters!' },
   { title: "You're Ready!", art: ['🚀', '🌱', '🏆'], color: [40, 175, 120], body: 'Press Shift (or tap Sprint) to run. Tap HELP to see this again.' },
 ];
 

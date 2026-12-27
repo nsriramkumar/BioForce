@@ -385,7 +385,7 @@ The real game page is now **index.html** (play.html stays as the test page with 
 
 **Checked in the browser (2026-12-20):** desktop 1280×720, tablet 768×1024 and phone 375×812 (emulated). Title → tutorial → hub → intro → challenge → briefing → course, all shop tabs, buying, the trail crate, a daily claim, speed and extra life, SKIP, settings, rate, leaderboard and the level rating pop-up. No console errors.
 
-**Left out on the web (they need Roblox or a server):** MUTATE and TROLL (other players), INVITE, SURVEY and BUG (they send to the team's server), HICOP (the 3D hub obby), party pads, and the online leaderboards (local "your best" boards instead).
+**Left out on the web (they need Roblox or a server):** MUTATE and TROLL (other players), INVITE, SURVEY and BUG (they send to the team's server), party pads (the HICOP obby was added on 2026-12-27, see below), and the online leaderboards (local "your best" boards instead).
 
 ## Phase 8: Final QA and package (2026-12-20)
 - README.md with how to play and the GitHub Pages steps.
@@ -514,3 +514,16 @@ Bloom 0.6/24/2.0, Atmosphere density 0.28, SunRays 0.12, skybox with clouds).
 - Signs on buses, taxis and drones ride along.
 - Fixed on the way: the litter counter stayed on screen in the hub; the canal had lost its blue; leaves right in front of the camera now fade.
 - Found by the comparison: in Roblox 45 cars drove tail first and the police light bars sat off centre. Both fixed in Studio and saved (version 730).
+
+## 2026-12-27: the HICOP obby
+- New wide tile in the hub: "HICOP OBBY, Majestic Staircase". The web hub has no staircase to climb, so the tile starts the obby.
+- Same obby as in Roblox, read from the place (`data/hicop.json`): 20 platforms, five zones (Habitat Destruction, Invasive Species,
+  Climate Change, Overexploitation, Pollution) with a gate each, the big letters and scenes, and the five letter trails (Double H,
+  I Jump, C Curve, Overdo, P Trail). Animals, trees and people in the scenes are drawn by code (`src/course/hicop.js`).
+- A card per letter on platforms 5, 9, 14, 17 and 20, a quiz with 10 questions, then back to the hub. +3 Leaves per right answer,
+  +10 from 8 of 10.
+- HELP and the level instructions say where to learn HICOP.
+- Fixed on the way: walking down a slope no longer loses the ground under the feet (jumps got lost, also in the City); fish and other
+  sea animals are rounder.
+- Checked: whole obby with and without a fall, quiz with 10, 7 and 6 right; 568x320, 915x412, 390x844, 768x1024, 1024x768, 1280x720,
+  1366x768; every platform hop of City Easy, Medium and Hard. No console errors.

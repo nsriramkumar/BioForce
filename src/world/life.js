@@ -27,7 +27,7 @@ function stemGeometry() {     // 1 high, 1 thick at the foot, with three branche
     new THREE.Matrix4().makeRotationY(i * 2.1).multiply(new THREE.Matrix4().makeShear(0, 0, 3.2, 0, 0, 0))).translate(0, 0.55, 0));
   return mergeGeometries(parts);
 }
-function addTrees(scene, trees, lowDetail) {
+export function addTrees(scene, trees, lowDetail) {
   const cells = new Map(), group = new THREE.Group(); group.name = 'CityTrees';
   const c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), hsl = {};
   for (const [i, t] of trees.entries()) { const k = cellKey(t[2], t[3], t[4]); if (!cells.has(k)) cells.set(k, []); cells.get(k).push([t, i]); }
@@ -69,7 +69,11 @@ function body(rings, top, belly, sides = 14) {
     for (const v of p) { pos.push(v[0], v[1], v[2]); mix.copy(b).lerp(a, THREE.MathUtils.smoothstep(v[3], -0.5, 0.1)); colr.push(mix.r, mix.g, mix.b); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
-  g.computeVertexNormals(); return g;
+  g.computeVertexNormals();
+  const nor = g.attributes.normal, sum = new Map(), key = i => `${pos[i * 3].toFixed(3)},${pos[i * 3 + 1].toFixed(3)},${pos[i * 3 + 2].toFixed(3)}`;   // round, not faceted
+  for (let i = 0; i < nor.count; i++) { const s = sum.get(key(i)) || [0, 0, 0]; s[0] += nor.getX(i); s[1] += nor.getY(i); s[2] += nor.getZ(i); sum.set(key(i), s); }
+  for (let i = 0; i < nor.count; i++) { const s = sum.get(key(i)), l = Math.hypot(...s) || 1; nor.setXYZ(i, s[0] / l, s[1] / l, s[2] / l); }
+  return g;
 }
 function fin(points, hex) {   // a flat fin from a list of corners
   const pos = []; for (let i = 1; i < points.length - 1; i++) pos.push(...points[0], ...points[i], ...points[i + 1]);
@@ -97,6 +101,26 @@ const MAKE = {
   Duck: () => mergeGeometries([ball(0, -0.12, 0.06, 0.92, 0.46, 0.84, '#8d8a80'), ball(0, -0.1, -0.22, 0.72, 0.4, 0.4, '#6b3f26'), ball(0, 0.12, -0.3, 0.34, 0.44, 0.2, '#f3f1ea'), ball(0, 0.32, -0.32, 0.42, 0.24, 0.24, '#1f6b3d'),
     ball(0, 0.28, -0.46, 0.22, 0.06, 0.16, '#e0a92e'), ball(0.18, 0.36, -0.38, 0.06, 0.05, 0.04, '#101010'), ball(-0.18, 0.36, -0.38, 0.06, 0.05, 0.04, '#101010'), ball(0, -0.04, 0.46, 0.4, 0.14, 0.2, '#2b2a28'),
     ball(0.42, -0.08, 0.08, 0.14, 0.32, 0.56, '#6f6c64'), ball(-0.42, -0.08, 0.08, 0.14, 0.32, 0.56, '#6f6c64')]),
+  // the animals of the HICOP obby (course/hicop.js): each in a box of 1 x 1 x 1, the head towards -Z
+  Angelfish: () => { const l = [body([[-0.5, 0.03, 0.03, -0.02], [-0.42, 0.18, 0.12, 0], [-0.25, 0.42, 0.32, 0.02], [0, 0.5, 0.4, 0.02], [0.2, 0.32, 0.3, 0], [0.34, 0.12, 0.1, 0], [0.38, 0.08, 0.08, 0]], '#2f3b46', '#3d4a52'),
+    fin([[0, 0.38, -0.12], [0, 0.5, 0.2], [0, 0.42, 0.44], [0, 0.2, 0.28]], '#e8c22c'), fin([[0, -0.36, -0.12], [0, -0.5, 0.2], [0, -0.42, 0.44], [0, -0.2, 0.28]], '#e8c22c'), fin([[0, 0, 0.32], [0, 0.22, 0.5], [0, -0.22, 0.5]], '#e8c22c')];
+    for (const s of [1, -1]) { l.push(ball(s * 0.2, 0.06, -0.4, 0.12, 0.1, 0.06, '#f4d640'), ball(s * 0.24, 0.06, -0.41, 0.08, 0.06, 0.035, '#101010')); for (const [z, h, w] of [[-0.24, 0.5, 0.34], [-0.08, 0.66, 0.46], [0.1, 0.56, 0.42]]) l.push(ball(s * w * 0.72, 0.02, z, 0.3, h, 0.045, '#e8c22c')); }
+    return mergeGeometries(l); },
+  BlueTang: () => { const l = [body([[-0.5, 0.05, 0.03, 0], [-0.42, 0.2, 0.2, 0], [-0.22, 0.44, 0.4, 0.01], [0, 0.48, 0.44, 0.01], [0.2, 0.3, 0.3, 0], [0.33, 0.1, 0.1, 0], [0.38, 0.07, 0.08, 0]], '#1f5fe0', '#2a78f2'),
+    fin([[0, 0.34, -0.2], [0, 0.5, 0], [0, 0.42, 0.26], [0, 0.2, 0.26]], '#1238a0'), fin([[0, -0.34, -0.1], [0, -0.48, 0.06], [0, -0.4, 0.26], [0, -0.18, 0.26]], '#1238a0'), fin([[0, 0, 0.32], [0, 0.34, 0.5], [0, 0, 0.44], [0, -0.34, 0.5]], '#ffd21c')];
+    for (const s of [1, -1]) l.push(ball(s * 0.4, 0.14, 0.02, 0.2, 0.2, 0.46, '#0c1a4a'), ball(s * 0.26, 0.08, -0.38, 0.12, 0.1, 0.05, '#f6f6f6'), ball(s * 0.3, 0.08, -0.385, 0.08, 0.07, 0.03, '#101010'), fin([[s * 0.4, -0.02, -0.2], [s * 0.62, -0.12, -0.02], [s * 0.42, -0.14, -0.08]], '#ffd21c'));
+    return mergeGeometries(l); },
+  Seal: () => mergeGeometries([body([[-0.2, 0.2, 0.3, 0.02], [-0.08, 0.3, 0.38, -0.08], [0.12, 0.32, 0.34, -0.16], [0.3, 0.2, 0.2, -0.27], [0.42, 0.08, 0.09, -0.38], [0.45, 0.02, 0.03, -0.4]], '#7d848c', '#c9c6bd'),
+    ball(0, 0.14, -0.25, 0.36, 0.56, 0.24, '#858c94'), ball(0, 0.35, -0.32, 0.34, 0.3, 0.24, '#8a9199'), ball(0, 0.28, -0.43, 0.22, 0.17, 0.13, '#b4b3ad'), ball(0, 0.32, -0.49, 0.08, 0.06, 0.03, '#1c1c20'),
+    ...[1, -1].flatMap(s => [ball(s * 0.11, 0.4, -0.41, 0.06, 0.07, 0.035, '#0e0e12'), fin([[s * 0.24, -0.26, -0.16], [s * 0.5, -0.44, -0.02], [s * 0.4, -0.47, 0.12], [s * 0.24, -0.36, 0.02]], '#5f666e'), fin([[0, -0.4, 0.4], [s * 0.26, -0.44, 0.5], [s * 0.05, -0.44, 0.5]], '#5f666e')])]),
+  TreeFrog: () => mergeGeometries([ball(0, -0.06, 0.06, 0.56, 0.6, 0.78, '#4fa63a'), ball(0, -0.2, 0.02, 0.5, 0.42, 0.7, '#e9eac0'), ball(0, 0.1, -0.3, 0.5, 0.46, 0.38, '#58b341'), ball(0, -0.02, -0.36, 0.44, 0.2, 0.28, '#e9eac0'),
+    ...[1, -1].flatMap(s => [ball(s * 0.2, 0.32, -0.32, 0.2, 0.3, 0.18, '#58b341'), ball(s * 0.25, 0.33, -0.35, 0.13, 0.2, 0.13, '#e2402c'), ball(s * 0.29, 0.33, -0.38, 0.05, 0.16, 0.06, '#101010'), ball(s * 0.36, -0.22, 0.24, 0.26, 0.4, 0.42, '#4a9c36'), ball(s * 0.3, -0.24, 0.04, 0.12, 0.16, 0.5, '#3f7fd0'),
+      ball(s * 0.38, -0.43, 0.02, 0.24, 0.12, 0.28, '#f08a24'), ball(s * 0.32, -0.28, -0.3, 0.12, 0.4, 0.14, '#4fa63a'), ball(s * 0.36, -0.44, -0.4, 0.22, 0.1, 0.2, '#f08a24')])]),
+  Deer: () => mergeGeometries([ball(0, 0.02, 0.1, 0.62, 0.32, 0.62, '#b0703a'), ball(0, -0.05, 0.1, 0.5, 0.24, 0.56, '#e8d8bc'), ball(0, 0.06, -0.16, 0.56, 0.34, 0.24, '#b0703a'), ball(0, 0.02, 0.36, 0.6, 0.34, 0.24, '#a86a36'), ball(0, 0.1, 0.48, 0.16, 0.14, 0.06, '#fbf6ec'),
+    col(new THREE.CylinderGeometry(0.5, 0.5, 1, 10).scale(0.3, 0.32, 0.13).rotateX(-0.55).translate(0, 0.2, -0.27), '#b0703a'), ball(0, 0.36, -0.37, 0.32, 0.13, 0.17, '#b0703a'), ball(0, 0.335, -0.45, 0.2, 0.08, 0.12, '#c99a6a'), ball(0, 0.345, -0.505, 0.1, 0.035, 0.025, '#1c1512'),
+    ...[1, -1].flatMap(s => [ball(s * 0.15, 0.375, -0.4, 0.06, 0.03, 0.025, '#120d0a'), ball(s * 0.24, 0.42, -0.33, 0.2, 0.05, 0.04, '#a86a36'), col(new THREE.CylinderGeometry(0.4, 0.5, 1, 6).scale(0.045, 0.14, 0.014).rotateZ(-s * 0.35).translate(s * 0.12, 0.46, -0.34), '#d9c7a4'), col(new THREE.CylinderGeometry(0.4, 0.5, 1, 6).scale(0.035, 0.08, 0.012).rotateX(-0.9).translate(s * 0.15, 0.46, -0.37), '#d9c7a4'),
+      ...[-0.17, 0.35].flatMap(z => [col(new THREE.CylinderGeometry(0.5, 0.34, 1, 8).scale(0.17, 0.26, 0.065).translate(s * 0.17, -0.17, z), '#a86a36'), col(new THREE.CylinderGeometry(0.4, 0.36, 1, 8).scale(0.11, 0.22, 0.038).translate(s * 0.17, -0.37, z), '#96602f'), ball(s * 0.17, -0.485, z - 0.008, 0.13, 0.035, 0.05, '#241a14')]),
+      ...[[-0.1, 0.12], [0.02, 0.15], [0.14, 0.13], [0.26, 0.15], [0.36, 0.11], [0.08, 0.07], [0.2, 0.06]].map(([z, y]) => ball(s * 0.255 * (y > 0.1 ? 0.92 : 1.13), y, z, 0.045, 0.03, 0.03, '#f7eedd'))])]),
 };
 
 // The new kinds (wisteria, willow, magnolia, dragon's blood tree, African tulip tree): each bunch of leaves and each hanging
@@ -114,10 +138,14 @@ function addCrown(group, list, geometry, shadow) {
   mesh.castShadow = shadow; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.computeBoundingSphere(); group.add(mesh);
 }
 
+const made = {};
+let animalMat = null;
+export const animalMaterial = () => animalMat ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide });
+export const animalGeometry = kind => made[kind] ||= MAKE[kind]();
 function addAnimals(scene, list) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide }), made = {};
+  const mat = animalMaterial();
   return list.map((a, i) => {
-    const mesh = new THREE.Mesh(made[a.n] ||= MAKE[a.n](), mat); mesh.name = a.n; mesh.scale.set(...a.size); scene.add(mesh);
+    const mesh = new THREE.Mesh(animalGeometry(a.n), mat); mesh.name = a.n; mesh.scale.set(...a.size); scene.add(mesh);
     const path = a.path.map(p => new THREE.Vector3(...p)), curve = new THREE.CatmullRomCurve3(path.slice(0, -1), true);
     // the canal's surface is at y -9.5 here: ducks sit on it, the swimmers' backs come close to it so they can be seen
     const lift = a.n === 'Duck' ? -9.5 + a.size[1] * 0.22 : -9.5 - a.size[1] * (a.n === 'Dolphin' ? 0.28 : 0.2);

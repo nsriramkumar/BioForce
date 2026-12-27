@@ -65,12 +65,24 @@ export class Controller {
     const k = Math.min(1, dt * (this.grounded ? 30 : 12));
     this.velocity.x += (ax - this.velocity.x) * k;
     this.velocity.z += (az - this.velocity.z) * k;
+    const walking = this.grounded && !jump;
     if (jump && this.grounded) { this.velocity.y = Math.sqrt(2 * this.cfg.gravity * this.cfg.jumpHeight); this.grounded = false; }
     else if (this.grounded && ax * ax + az * az > 1) this.stepUp(ax, az);
 
     const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
     const h = dt / steps;
     for (let i = 0; i < steps; i++) this.step(h);
+    if (walking && !this.grounded && !this.ground && this.velocity.y <= 0) this.stayOnFloor();
+  }
+
+  // Walking down a slope: a Humanoid keeps its feet on the floor. Without this the player drops off the slope again and
+  // again in tiny falls, and a jump pressed during one of them is lost.
+  stayOnFloor() {
+    stepRay.far = 1.45;
+    stepRay.set(stepFrom.copy(this.position).setY(this.position.y + 1), down);
+    const hit = stepRay.intersectObject(this.collider, false)[0];
+    if (!hit || !hit.face || hit.face.normal.y < 0.7 || hit.point.y > this.position.y) return;
+    this.position.y = hit.point.y; this.velocity.y = 0; this.grounded = true;
   }
 
   step(dt) {

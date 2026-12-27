@@ -61,7 +61,7 @@ export class Briefing {
     this.story.textContent = copy.story || ''; this.story.style.display = copy.story ? '' : 'none';
     const steps = [
       ['Cross the course', copy.route],
-      ['Pass the quiz', `Answer 5 quiz questions at the finish. Get ${PASS_SCORE} right to pass.`],
+      ['Pass the quiz', `Answer 5 quiz questions at the finish. Get ${PASS_SCORE} right to pass. Need help with HICOP? Learn it at the Majestic Staircase in the hub.`],
       [MISSIONS[difficulty], copy.mission],                // missionAfterQuiz: the mission is step 3
     ];
     steps.forEach(([h, d], i) => { this.rows[i].heading.textContent = h; this.rows[i].detail.textContent = d; });

@@ -51,7 +51,7 @@ export class StageLesson {
     card.append(ribbonRow, this.title, this.fact, this.hint, this.ok);
     document.body.appendChild(card);
 
-    this.ok.onclick = e => { e.currentTarget.blur(); const read = this.open && performance.now() - this.shownAt >= 5000; this.hide(); if (read) this.onRead?.(this.stage); };
+    this.ok.onclick = e => { e.currentTarget.blur(); const read = this.open && performance.now() - this.shownAt >= 5000; const next = this.afterLetter; this.hide(); this.afterLetter = null; if (next) next(); else if (read) this.onRead?.(this.stage); };
     this.speak.onclick = e => {
       e.currentTarget.blur();
       if (ReadAloud.speaking) { ReadAloud.stop(); this.speak.textContent = '🔊'; return; }
@@ -67,10 +67,20 @@ export class StageLesson {
   show(difficulty, stage) {
     const lesson = this.lessons[difficulty]?.[stage - 1];
     if (!lesson) return;
+    this.afterLetter = null; this.fill(`📘 STAGE ${stage} OF 5`, lesson.title, lesson.fact, stage);
+  }
+
+  // the card of a letter checkpoint in the HICOP obby; then() runs when it is closed with the button
+  showLetter(threat, then) {
+    this.fill(`🛡️ LETTER ${threat.letter}`, `${threat.letter} stands for ${threat.name}`, `Example: ${threat.example}`, null); this.afterLetter = then;
+  }
+
+  fill(ribbon, title, fact, stage) {
     ReadAloud.stop(); this.speak.textContent = '🔊';
-    this.ribbon.textContent = `📘 STAGE ${stage} OF 5`;
-    this.title.textContent = lesson.title;
-    this.fact.textContent = lesson.fact;
+    this.ribbon.textContent = ribbon;
+    this.title.textContent = title;
+    this.fact.textContent = fact;
+    this.hint.textContent = stage ? '⭐ Remember this — it\'s on the end-of-level quiz!' : '⭐ It\'s on the quiz at the end!';
     this.card.scrollTop = 0;
     this.card.style.display = 'flex';
     this.open = true; this.stage = stage; this.shownAt = performance.now();

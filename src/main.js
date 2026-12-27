@@ -44,6 +44,7 @@ import { CourseGuide } from './course/guide.js';
 import { ChoiceCard } from './ui/choiceCard.js';
 import { keepLandscape } from './ui/landscape.js';
 import { keepReadable } from './ui/readable.js';
+import { HicopRun, loadHicop } from './course/hicop.js';
 
 keepLandscape();   // phones play sideways only
 keepReadable();    // letters that stand out from the colour behind them
@@ -78,14 +79,15 @@ let staticVersion = -1;
 // Build every shader before play: three.js otherwise builds one the first time its object comes into
 // view, which froze the game for up to a second when turning. The number of lights never changes
 // during play (yard bulbs dim instead of being removed), so these shaders stay the ones in use.
-let shadersWarmFor = null, warming = Promise.resolve();
+let shadersWarmFor = null, warming = Promise.resolve(), warmed = null;
 function warmShaders() {
-  if (shadersWarmFor === mode) return; shadersWarmFor = mode;   // again when a course starts: its pieces appear then
+  if (shadersWarmFor === mode) return; shadersWarmFor = mode; warmed?.();   // again when a course starts: its pieces appear then
   const p = renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
   warming = Promise.resolve(p).catch(() => {});
 }
 // the loading screen after PLAY and from the hub into a course: it stays until the shaders of what comes next are built
-const loader = new CourseLoader({ click: () => cityAudio.click(), ready: () => warming });
+const loader = new CourseLoader({ click: () => cityAudio.click(), ready: async () => { await entering; await warming; } });
+let entering = Promise.resolve();   // the HICOP obby: until it is loaded and its shaders are asked for
 const smoke = new Smoke(scene);
 const courses = await step(loadCourses(scene, city, billboards, './'), 2);
 const yards = await step(loadYards(scene, city, billboards, './'));
@@ -130,7 +132,7 @@ quality.onAutoDrop = () => run.hud.toast('⚙️ Low detail on', 'For smoother p
 // ---------- game state: 'splash' | 'hub' | 'course' ----------
 let mode = 'splash';
 const tutorial = new Tutorial();
-const hub = new Hub({ content, progress: { hasPassed: d => Progress.hasPassed(d), stars: () => Progress.stars(), resume: n => Save.get('resume')?.[n]?.stage }, onStart: name => loader.show(() => startCourse(name)), onOpen: on => { hubCard = on; } });
+const hub = new Hub({ content, progress: { hasPassed: d => Progress.hasPassed(d), stars: () => Progress.stars(), resume: n => Save.get('resume')?.[n]?.stage }, onStart: name => loader.show(() => startCourse(name)), onHicop: () => loader.show(() => startHicop()), onOpen: on => { hubCard = on; } });
 hub.avoid = () => { try { return menu.dock.style.display === 'none' ? null : menu.dock.getBoundingClientRect(); } catch { return null; } };
 let hubCard = false;
 
@@ -149,7 +151,7 @@ const menu = new GameMenu({
   earnLine: 'Earn Leaves by finishing courses and passing the quiz (+50 Easy, +75 Medium, +100 Hard), +25 per quiz answer you get right, +50 for finishing a set of eco tasks, '
     + '+25 for each piece of City litter in the right bin, +25 Easy, +45 Medium or +65 Hard for an Extended Trail, +250 per finished Species Book page, +500 for all 36 species, '
     + 'and Daily rewards. Lessons and the final quiz are never skipped.',
-  inCourse: () => mode === 'course',
+  inCourse: () => mode === 'course' || mode === 'hicop', inObby: () => mode === 'hicop',
   onHub: () => goHub(),
   onHelp: () => tutorial.open(),
   onLessons: {
@@ -207,7 +209,23 @@ function startCourse(name) {
   menu.refresh();
 }
 
+// ---------- the HICOP obby at the top of the Majestic Staircase ----------
+const hicop = new HicopRun({ controller, character, rcam, run, onHub: () => goHub() });
+let hicopWorld = null;
+const getHicop = () => hicopWorld ||= loadHicop(scene, billboards, './', { lowDetail: Quality.guess() === 'low' }).catch(e => { hicopWorld = null; throw e; });
+function startHicop() {
+  entering = getHicop().then(world => {
+    hub.hide(); mode = 'hicop'; cityAudio.setAway(true);
+    if (input.touchUI) input.touchUI.style.display = '';
+    run.hud.level.style.display = '';
+    env.hemi.intensity = 2.3;             // open sky all round up there: the shaded sides of the big letters stay bright
+    hicop.use(world); hicop.start(); menu.refresh();
+    return Promise.race([new Promise(r => { warmed = r; }), new Promise(r => setTimeout(r, 3000))]);
+  }).catch(() => run.hud.toast('The HICOP Obby did not load', 'Check the internet connection and try again'));
+}
+
 function goHub() {
+  hicop.stop(); cityAudio.setAway(false); env.hemi.intensity = 1.35;
   mode = 'hub';
   run.runId++;                       // stops any timers waiting on the old run
   run.phase = 'hub';
@@ -227,7 +245,7 @@ function goHub() {
 }
 run.onHub = () => goHub();
 
-addEventListener('keydown', e => { if (e.code === 'KeyR' && mode === 'course') run.die(true); }); // Roblox's Reset Character
+addEventListener('keydown', e => { if (e.code !== 'KeyR') return; if (mode === 'course') run.die(true); else if (mode === 'hicop') hicop.recover(); }); // Roblox's Reset Character
 let fitted = '';
 function fitWindow() {
   fitted = innerWidth + 'x' + innerHeight;
@@ -255,6 +273,7 @@ splash.run().then(async () => {
   goHub();
   menu.setHidden(!!menu.busy);
   await hubOpen;
+  (window.requestIdleCallback || setTimeout)(() => getHicop().catch(() => {}), { timeout: 6000 });   // quietly, so the staircase opens at once
   if (!Tutorial.seen()) setTimeout(() => { if (mode === 'hub') tutorial.open(); }, 300);
 });
 
@@ -320,31 +339,36 @@ renderer.setAnimationLoop(t => {
   const dt = Math.max(0, Math.min(0.05, (t - lastT) / 1000)); lastT = t;
   const now = (t - clock0) / 1000;
   for (const c of Object.values(courses)) c.update(now, now, mode === 'course' ? controller.position : camera.position);
-  if (mode === 'course') {
+  const playing = mode === 'course' || mode === 'hicop', active = mode === 'hicop' ? hicop : run;
+  if (playing) {
     input.poll(dt);
     for (const d of controller.dynamic) d.object.updateMatrixWorld(true);
     controller.carry();
     rcam.basis(fwd, right);
     move.set(0, 0, 0);
-    const locked = run.movementLocked || menu.isOpen;
-    if (run.alive && !locked) move.addScaledVector(fwd, input.move.y).addScaledVector(right, input.move.x);
-    const autoJump = input.touch && run.alive && controller.wantsAutoJump(move);
-    if (run.alive) controller.update(dt, move, !locked && (input.jump || autoJump), input.sprint);
-    run.update(dt, now);
-    powerUps.track(dt, run);
-    species.update(dt, now, controller.position, run.alive);
-    cityEco.tick();
+    const locked = active.movementLocked || menu.isOpen;
+    if (active.alive && !locked) move.addScaledVector(fwd, input.move.y).addScaledVector(right, input.move.x);
+    const autoJump = input.touch && active.alive && controller.wantsAutoJump(move);
+    if (active.alive) controller.update(dt, move, !locked && (input.jump || autoJump), input.sprint);
+    if (mode === 'course') {
+      run.update(dt, now);
+      powerUps.track(dt, run);
+      species.update(dt, now, controller.position, run.alive);
+      cityEco.tick();
+    } else hicop.update(dt, now, camera);
+    if (mode !== 'hub') {
     character.root.position.copy(controller.position);
     const hv = Math.hypot(controller.velocity.x, controller.velocity.z);
     character.update(dt, hv, controller.grounded, move, controller.velocity.y);
     character.root.updateMatrixWorld(true);
     const rootPos = head.copy(controller.position).setY(controller.position.y + 3);
-    wearer.update(dt, run.alive ? rootPos : null);
-    gear.update(dt, rootPos, run.alive);
-    trails.update(dt, now, run.alive ? rootPos : null, controller.velocity, controller.velocity);
+    wearer.update(dt, active.alive ? rootPos : null);
+    gear.update(dt, rootPos, active.alive);
+    trails.update(dt, now, active.alive ? rootPos : null, controller.velocity, controller.velocity);
     head.copy(controller.position); head.y += 4.5;
     rcam.update(dt, head);
     if (quality.level === 'high') env.follow(controller.position, 220, 2048);
+    }
   } else {
     wearer.update(dt, null);
     trails.update(dt, now, null, controller.velocity, controller.velocity);
@@ -359,6 +383,7 @@ renderer.setAnimationLoop(t => {
   vehicles.update(camera);
   people.update(camera); park.update(camera);
   life.update(camera, mode === 'course' && run.alive && !busyWas && !menu.isOpen && !menu.hiddenGui ? controller.position : null);
+  if (mode === 'hicop') hicop.world.update(now, camera);
   updateLod(camera.position);
   warmShaders();
   // a city part was hidden or shown (a course start, a collected eco prop ...): redraw the cached shadows
@@ -369,9 +394,10 @@ renderer.setAnimationLoop(t => {
   billboards.hidden = mode === 'hub';   // the hub cards cover the city: no course signs peeking through
   billboards.update();
   if (mode === 'course') run.yardPrompts.separate();
+  // (a card on a phone covers half of the level bar, so the bar steps aside too)
   // the dock hides while the briefing, a lesson, the quiz, the tutorial or a hub card is open
-  const busy = mode === 'course' ? (run.lesson.open || run.briefing.open || run.quiz.open || tutorial.isOpen) : (tutorial.isOpen || hubCard);
-  if (busy !== busyWas) { busyWas = busy; menu.setHidden(busy); if (mode === 'hub') hub.fit(); }
+  const busy = mode === 'course' || mode === 'hicop' ? (run.lesson.open || run.briefing.open || run.quiz.open || tutorial.isOpen) : (tutorial.isOpen || hubCard);
+  if (busy !== busyWas) { busyWas = busy; run.hud.level.style.visibility = busy && innerHeight < 480 ? 'hidden' : ''; menu.setHidden(busy); if (mode === 'hub') hub.fit(); }
   frames++;
   if (t - fpsT > 500) { fps = Math.round(frames * 1000 / (t - fpsT)); frames = 0; fpsT = t; }
   quality.tick(dt, fps);
@@ -379,4 +405,4 @@ renderer.setAnimationLoop(t => {
 });
 
 // for automated checks
-window.__bf = { mode: () => mode, startCourse, loader, goHub, hub, menu, tutorial, splash, powerUps, look, quality, cityAudio, vehicles, signs, flags, life, people, park, smoke, renderer, scene, camera, env, cityEco, species, book, gear, trails, yards, controller, rcam, input, character, city, courses, run, wearer, avatarShop, designs, Save, Wallet };
+window.__bf = { mode: () => mode, startCourse, startHicop, hicop, getHicop, loader, goHub, hub, menu, tutorial, splash, powerUps, look, quality, cityAudio, vehicles, signs, flags, life, people, park, smoke, renderer, scene, camera, env, cityEco, species, book, gear, trails, yards, controller, rcam, input, character, city, courses, run, wearer, avatarShop, designs, Save, Wallet };

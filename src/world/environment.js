@@ -80,7 +80,8 @@ export function createEnvironment(scene) {
   // Atmosphere haze: exponential, so near streets stay crisp and the far skyline fades to the haze colour
   const fog = new THREE.FogExp2(HAZE.clone(), 0.00024);
   scene.fog = fog;
-  scene.add(new THREE.HemisphereLight(0xcfe0f6, 0x928e86, 1.35));  // OutdoorAmbient from the sky
+  const hemi = new THREE.HemisphereLight(0xcfe0f6, 0x928e86, 1.35); // OutdoorAmbient from the sky
+  scene.add(hemi);
   scene.add(new THREE.AmbientLight(0x5c626c, 0.7));                 // Ambient 92,98,108
   const sun = new THREE.DirectionalLight(0xffe8c6, 3.3);            // Brightness 3.2, warm
   sun.castShadow = true;
@@ -90,7 +91,7 @@ export function createEnvironment(scene) {
   scene.add(sun, sun.target);
   const snap = new THREE.Vector3();
   const env = {
-    sun, sunDir, sky, fog,
+    sun, sunDir, sky, fog, hemi,
     // keep the shadow box centred on what the player sees
     follow(center, size = 450, res = 4096) {
       if (sun.shadow.mapSize.x !== res) { sun.shadow.mapSize.set(res, res); sun.shadow.map?.dispose(); sun.shadow.map = null; }

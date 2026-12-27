@@ -38,7 +38,7 @@ export class Hud {
     requestAnimationFrame(() => this.fitLevel());
   }
   fitLevel() {
-    const el = this.level, top = innerHeight < 480 ? 10 : 64;   // phones held sideways: use the empty top edge, so the player stays in view
+    const el = this.level, top = innerHeight < 480 || this.levelHigh ? 10 : 64;   // phones held sideways: use the empty top edge, so the player stays in view
     const span = topSpace(top, top + 40), width = Math.min(310, span.width);
     el.style.top = top + 'px'; el.style.width = width + 'px'; el.style.left = topCentre(span, width) + 'px';
     // the smallest phones have little room beside the Music button: the biome name steps aside there, the stage never does
