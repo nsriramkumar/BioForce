@@ -222,11 +222,16 @@ function goHub() {
 run.onHub = () => goHub();
 
 addEventListener('keydown', e => { if (e.code === 'KeyR' && mode === 'course') run.die(true); }); // Roblox's Reset Character
-addEventListener('resize', () => {
+let fitted = '';
+function fitWindow() {
+  fitted = innerWidth + 'x' + innerHeight;
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   if (quality.resolution === 'auto') look.setRatio(Math.min(look.ratio, quality.fullRatio()));
   else quality.applyResolution();   // a fixed 720p etc. stays 720 rows tall in the new window size
-});
+}
+addEventListener('resize', fitWindow);
+fitted = innerWidth + 'x' + innerHeight;
+// some phones and embedded pages change the size without a (final) resize message: the picture stayed stretched
 
 // ---------- splash ----------
 character.root.visible = false;
@@ -338,6 +343,7 @@ renderer.setAnimationLoop(t => {
   }
   powerUps.update(mode !== 'course' || menu.hiddenGui);
   smoke.update(dt, camera.position);
+  if (fitted !== innerWidth + 'x' + innerHeight && innerWidth && innerHeight) dispatchEvent(new Event('resize'));   // the menus listen to it too
   flags.update(camera);
   vehicles.far = quality.level === 'low' ? 480 : 900;
   vehicles.update(camera);

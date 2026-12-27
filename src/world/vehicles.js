@@ -133,6 +133,9 @@ function car(kind, w, h, l, rgb) {
   return { solid, glow };
 }
 
+// The City's vehicles were made to fit their lanes in Roblox (2026-12-26): smaller by k, with the body's middle (c0) on the route
+const laneMatrix = ([k, c0]) => new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c0, 0, 0));
+
 // One kind of vehicle -> its merged meshes: solid, detail (small pieces and what is inside a bus, only drawn close by), glass, glow, and two sets
 // of blinking lights. A small piece with a heavy union mesh (seat frames, screws ...) becomes a plain box.
 function buildKind(kind, materials, nodes) {
@@ -182,16 +185,20 @@ function buildKind(kind, materials, nodes) {
       if (cls === 6) g = airliner(sx, sy, sz);
       else if (cls === 5) g = cylinderAlongSmallest(sx, sy, sz);
       else if (cls === 4) g = long < 0.7 || node >= 0 ? box1.clone().scale(sx, sy, sz) : roundedBox(sx, sy, sz, mat === 'neon' ? 0.15 : 0.28);
-      else if (cls === 3) g = new THREE.SphereGeometry(0.5, 12, 8).scale(sx, sy, sz);
-      else if (cls === 2) g = new THREE.CylinderGeometry(0.5, 0.5, 1, 16).rotateZ(Math.PI / 2).scale(sx, sy, sz);
+      else if (cls === 3) g = (kind.still || long < 0.5 ? new THREE.SphereGeometry(0.5, long < 0.3 ? 5 : 7, long < 0.3 ? 3 : 5) : new THREE.SphereGeometry(0.5, 12, 8)).scale(sx, sy, sz);
+      else if (cls === 2) g = new THREE.CylinderGeometry(0.5, 0.5, 1, kind.still ? 7 : 16).rotateZ(Math.PI / 2).scale(sx, sy, sz);
       else g = shapeGeometry[cls].clone().scale(sx, sy, sz);
       g = paint(g, rgb).applyMatrix4(m);
     }
     if (!g) continue;
-    lists[blink ? `blink${(blink - 1) % 2}` : mat === 'neon' ? 'glow' : tr >= 0.3 ? 'glass' : long < (node >= 0 ? 9 : 2.4) && kind.parts.length > 12 ? 'detail' : 'solid'].push(g);
+    lists[blink ? `blink${(blink - 1) % 2}` : mat === 'neon' ? 'glow' : tr >= 0.3 ? 'glass' : !kind.whole && long < (node >= 0 ? 9 : 2.4) && kind.parts.length > 12 ? 'detail' : 'solid'].push(g);
   }
   const out = {};
-  for (const [k, l] of Object.entries(lists)) if (l.length) { out[k] = mergeGeometries(l); out[k].computeBoundingSphere(); }
+  for (const [k, l] of Object.entries(lists)) if (l.length) {
+    out[k] = mergeGeometries(l);
+    if (kind.lane) out[k].applyMatrix4(laneMatrix(kind.lane));
+    out[k].computeBoundingSphere();
+  }
   return out;
 }
 
@@ -229,7 +236,9 @@ class Mover {
 
   solve(t) {
     const { d, mode, speed } = this, out = this.group.matrix;
-    if (mode === 'orbit') {
+    if (mode === 'still') {                           // the City's own plants and flowers: built like vehicles, but they stay
+      this.pos.setFromMatrixPosition(this.base); this.still = true; this.group.matrixWorldNeedsUpdate = true; return;
+    } else if (mode === 'orbit') {
       const w = speed / (d.Radius ?? 100), a = (d.Phase ?? 0) + t * w, s = w >= 0 ? 1 : -1, c = d.Center;
       at.set(c[0] + Math.cos(a) * d.Radius, c[1] + Math.sin(t * 0.7 + (d.Phase ?? 0)) * 3, c[2] + Math.sin(a) * d.Radius);
       lookAlong(out, at, look.set(-Math.sin(a) * s, 0, Math.cos(a) * s)).multiply(tilt.makeRotationZ(-s * Math.PI / 18));
@@ -269,6 +278,7 @@ export async function loadVehicles(scene, base = './', { nodes = [], lowDetail =
       '#include <emissivemap_fragment>\n totalEmissiveRadiance = vColor.rgb * 1.15;');
   };
   const materials = { solid, detail: solid, glass, glow, blink0: glow, blink1: glow };
+  for (const d of data.movers) if (d.mode === 'still') data.kinds[d.k].still = true;
   const kinds = data.kinds.map(k => buildKind(k, data.materials, nodes));
   const group = new THREE.Group(); group.name = 'Vehicles';
   const movers = data.movers.map(d => { const m = new Mover(d, kinds[d.k], materials, true); group.add(m.group); return m; });
@@ -276,21 +286,20 @@ export async function loadVehicles(scene, base = './', { nodes = [], lowDetail =
   return {
     group, movers, count: movers.length, far: lowDetail ? 480 : 900,
     // signs that ride along ("SCHOOL BUS", "ROBOTAXI", ...): placed in the vehicle's own space
-    attach(i, mesh) { const m = movers[i]; if (!m) return; mesh.matrix.premultiply(m.base.clone().invert()); m.group.add(mesh); },
+    attach(i, mesh) { const m = movers[i]; if (!m) return; mesh.matrix.premultiply(m.base.clone().invert()); const lane = data.kinds[m.d.k].lane; if (lane) mesh.matrix.premultiply(laneMatrix(lane)); m.group.add(mesh); },
     // the shared clock is the real time of day, as in Roblox: everybody sees the same traffic
     update(camera, clock = Date.now() / 1000) {
       camera.getWorldDirection(v2);
       const now = performance.now() / 1000, on = Math.floor(clock * 4) % 2;
       for (const m of movers) {
-        if (now < m.due) continue;
-        m.solve(clock);
+        if (!m.still) { if (now < m.due) continue; m.solve(clock); }
         v1.subVectors(m.pos, camera.position);
         const all = v1.length(), dist = Math.max(0, all - m.reach), seen = dist < 40 || v1.dot(v2) + m.reach > all * 0.3;
-        m.group.visible = dist < this.far;
-        if (m.solid) m.solid.castShadow = dist < 110;
+        m.group.visible = dist < (!m.still ? this.far : m.solid ? 260 : 110) && (seen || !m.still);   // plants: only where they can be seen
+        if (m.solid) m.solid.castShadow = dist < (m.still ? 60 : 110);
         if (m.detail) m.detail.visible = dist < (this.far < 600 ? 60 : 130);
         for (const [mesh, k] of m.blink) mesh.visible = k === on;
-        m.due = now + (dist > this.far ? 0.7 : !seen ? 0.1 : dist > 450 ? 1 / 16 : dist > 250 ? 1 / 32 : 0);
+        if (!m.still) m.due = now + (dist > this.far ? 0.7 : !seen ? 0.1 : dist > 450 ? 1 / 16 : dist > 250 ? 1 / 32 : 0);
       }
     },
   };

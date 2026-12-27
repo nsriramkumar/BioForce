@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cellKey, shapeGeometry } from './parts.js';
-import { crownMaterial } from './foliage.js';
+import { crownGeometry, crownMaterial } from './foliage.js';
 
 const col = (g, hex) => {
   g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
@@ -99,6 +99,21 @@ const MAKE = {
     ball(0.42, -0.08, 0.08, 0.14, 0.32, 0.56, '#6f6c64'), ball(-0.42, -0.08, 0.08, 0.14, 0.32, 0.56, '#6f6c64')]),
 };
 
+// The new kinds (wisteria, willow, magnolia, dragon's blood tree, African tulip tree): each bunch of leaves and each hanging
+// strand at its Roblox place, size and colour. Their trunks and flowers are in data/vehicles.json (mode "still").
+function addCrowns(group, all, geometry, shadow) {
+  const byTree = new Map();             // one mesh for each tree, so trees out of view are not drawn
+  for (const e of all ?? []) { const k = Math.round(e[0] / 14) + (e[2] > 0 ? 'n' : 's'); if (!byTree.has(k)) byTree.set(k, []); byTree.get(k).push(e); }
+  for (const list of byTree.values()) addCrown(group, list, geometry, shadow);
+}
+function addCrown(group, list, geometry, shadow) {
+  const mesh = new THREE.InstancedMesh(geometry, crownMaterial(), list.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  list.forEach(([x, y, z, sx, sy, sz, turn, hex], i) => {
+    mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(UP, turn), new THREE.Vector3(sx, sy, sz))); mesh.setColorAt(i, c.set('#' + hex).multiplyScalar(1.2));
+  });
+  mesh.castShadow = shadow; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.computeBoundingSphere(); group.add(mesh);
+}
+
 function addAnimals(scene, list) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide }), made = {};
   return list.map((a, i) => {
@@ -113,6 +128,7 @@ function addAnimals(scene, list) {
 export async function loadLife(scene, billboards, base = './', { lowDetail = false } = {}) {
   const data = await (await fetch(base + 'data/city_life.json')).json();
   const trees = addTrees(scene, data.trees, lowDetail), animals = addAnimals(scene, data.animals);
+  addCrowns(trees, data.crowns, lowDetail ? crownGeometry(60) : shapeGeometry[4], true); addCrowns(trees, data.strands, crownGeometry(lowDetail ? 12 : 22), false);
   const tag = document.createElement('div'); tag.id = 'planttag';
   tag.style.cssText = 'text-align:center;color:#fff';
   const name = document.createElement('div'), fact = document.createElement('div');
