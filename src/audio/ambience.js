@@ -102,6 +102,24 @@ export class CityAudio {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + len);
     o.connect(g).connect(dest); o.start(t); o.stop(t + len + 0.02);
   }
+  // the click when the logo arrives on the loading screen: a crisp tick, a short knock and a soft thump at the same moment
+  click() {
+    if (!this.ctx || (!this.music && !this.ambience)) return;
+    const ctx = this.ctx, t = ctx.currentTime + 0.005;
+    const tone = (type, f0, f1, len, vol) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+      o.connect(g).connect(this.out); o.start(t); o.stop(t + len + 0.02);
+    };
+    tone('square', 4200, 2600, 0.022, 0.16);
+    tone('triangle', 1150, 620, 0.06, 0.34);
+    tone('sine', 190, 62, 0.2, 0.6);
+    const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = this.noise; hp.type = 'highpass'; hp.frequency.value = 2500;
+    g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+    src.connect(hp).connect(g).connect(this.out); src.start(t, Math.random()); src.stop(t + 0.04);
+  }
   #drum(t, kind) {
     const ctx = this.ctx;
     if (kind === 'kick') {

@@ -240,7 +240,12 @@ export class Splash {
         turnSideways();   // phones: full screen, picture on its side (where the browser allows it)
         clearInterval(this.factTimer);
         this.play.style.transform = 'scale(.9)';
-        await new Promise(r => setTimeout(r, 150));
+        await new Promise(r => setTimeout(r, 120));
+        if (this.cover) {   // the loading screen takes over (courseLoader.js); the title goes once it is covered
+          await this.cover();
+          this.done = true; removeEventListener('resize', this.onResize); this.gui.remove();
+          resolve(); return;
+        }
         this.col.style.transition = 'transform .7s ease-in, opacity .7s ease-in';
         this.col.style.transform = `scale(${this.scale * 1.6})`;
         for (const n of [this.col, this.ticker, this.ages]) { n.style.transition = 'opacity .7s ease-in, transform .7s ease-in'; n.style.opacity = '0'; }

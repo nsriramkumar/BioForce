@@ -179,7 +179,7 @@ export class Quiz {
       if (sel) selectedText = text;
       if (right) correctText = text;
       a.b.dataset.active = '0'; a.b.style.transform = '';
-      a.text.textContent = (sel && right ? '✅ ' : sel ? '❌ Your answer: ' : right ? '✅ Right answer: ' : '') + text;
+      a.text.textContent = (sel && right ? '✅ ' : sel ? '👉 Your answer: ' : right ? '✅ Right answer: ' : '') + text;
       if (right) a.b.style.background = GREEN; else if (sel) a.b.style.background = RED; else a.b.style.display = 'none';
       a.badge.style.display = 'none'; a.b.style.paddingLeft = '12px';
     });
@@ -210,7 +210,10 @@ export class Quiz {
     if (!this.failed && levelLeaves > 0) leavesLine += `  ·  Level +${levelLeaves}`;
     leavesLine += a.paidScore != null ? `  ·  ${Math.max(0, score - a.paidScore)} more right than before` : `  ·  Quiz +${quizLeaves}`;
     if (taskLeaves > 0) leavesLine += `  ·  Eco tasks +${taskLeaves}`;
-    if (this.failed && levelLeaves > 0) leavesLine += `\nPass the quiz to earn +${levelLeaves} for finishing the level!`;
+    if (this.failed) {   // say what was paid, so it is not taken for the Leaves for finishing the level
+      if (a.paidScore == null) leavesLine = `🍃 +${quizLeaves} Leaves for ${score} right ${score === 1 ? 'answer' : 'answers'}`;
+      if (levelLeaves > 0) leavesLine += `\n🔒 No Leaves for finishing the level. Get ${PASS_SCORE} right to earn +${levelLeaves}!`;
+    }
     leavesLine += '\n\n';
     if (this.missed.length === 0) this.pages.push(leavesLine + 'Great work! You can continue when you are ready.');
     else {

@@ -29,10 +29,12 @@ import { loadSigns } from './world/signs.js';
 import { loadFlags } from './world/flags.js';
 import { loadLife } from './world/life.js';
 import { loadPeople } from './world/people.js';
+import { buildPark } from './world/park.js';
 import { Look } from './world/look.js';
 import { Quality } from './world/quality.js';
 import { Smoke } from './world/effects.js';
 import { CityAudio } from './audio/ambience.js';
+import { CourseLoader } from './ui/courseLoader.js';
 import { Progress } from './ui/results.js';
 import { Splash, Hub, Tutorial, TOUR } from './ui/shell.js';
 import { GameMenu } from './ui/menu.js';
@@ -66,7 +68,7 @@ const city = await step(loadCity(scene, './'), 4);
 const [vehicles, signs] = await step(Promise.all([loadVehicles(scene, './', { nodes: city.unionNodes, lowDetail: Quality.guess() === 'low' }), loadSigns(scene, billboards, './', { lowDetail: Quality.guess() === 'low' })]), 2);
 for (const [i, mesh] of signs.moving) vehicles.attach(i, mesh);
 const flags = await loadFlags(scene), life = await loadLife(scene, billboards, './', { lowDetail: Quality.guess() === 'low' });
-const people = await loadPeople(scene, './', { lowDetail: Quality.guess() === 'low' });
+const people = await loadPeople(scene, './', { lowDetail: Quality.guess() === 'low' }), park = buildPark(people, { lowDetail: Quality.guess() === 'low' });
 // the city and its trees never move: their sun shadows are drawn once and reused (see shadowCache.js)
 const shadowStatics = [scene.getObjectByName('CityDrawn'), life.trees].filter(Boolean);
 const shadowCache = new ShadowCache(renderer, scene, env.sun, shadowStatics);
@@ -76,12 +78,14 @@ let staticVersion = -1;
 // Build every shader before play: three.js otherwise builds one the first time its object comes into
 // view, which froze the game for up to a second when turning. The number of lights never changes
 // during play (yard bulbs dim instead of being removed), so these shaders stay the ones in use.
-let shadersWarmFor = null;
+let shadersWarmFor = null, warming = Promise.resolve();
 function warmShaders() {
   if (shadersWarmFor === mode) return; shadersWarmFor = mode;   // again when a course starts: its pieces appear then
   const p = renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
-  p.catch(() => {});
+  warming = Promise.resolve(p).catch(() => {});
 }
+// the loading screen after PLAY and from the hub into a course: it stays until the shaders of what comes next are built
+const loader = new CourseLoader({ click: () => cityAudio.click(), ready: () => warming });
 const smoke = new Smoke(scene);
 const courses = await step(loadCourses(scene, city, billboards, './'), 2);
 const yards = await step(loadYards(scene, city, billboards, './'));
@@ -126,7 +130,7 @@ quality.onAutoDrop = () => run.hud.toast('⚙️ Low detail on', 'For smoother p
 // ---------- game state: 'splash' | 'hub' | 'course' ----------
 let mode = 'splash';
 const tutorial = new Tutorial();
-const hub = new Hub({ content, progress: { hasPassed: d => Progress.hasPassed(d), stars: () => Progress.stars(), resume: n => Save.get('resume')?.[n]?.stage }, onStart: name => startCourse(name), onOpen: on => { hubCard = on; } });
+const hub = new Hub({ content, progress: { hasPassed: d => Progress.hasPassed(d), stars: () => Progress.stars(), resume: n => Save.get('resume')?.[n]?.stage }, onStart: name => loader.show(() => startCourse(name)), onOpen: on => { hubCard = on; } });
 hub.avoid = () => { try { return menu.dock.style.display === 'none' ? null : menu.dock.getBoundingClientRect(); } catch { return null; } };
 let hubCard = false;
 
@@ -244,11 +248,14 @@ menu.offscreen = true; menu.setHidden(false); menu.pills.style.display = 'none';
 const splash = new Splash({ speciesTotal: content.SpeciesBook.Total || 36, speciesFound: species.count(), facts: content.SpeciesBook.List || [] });
 loading.style.opacity = '0';
 setTimeout(() => loading.remove(), 500);
-splash.run().then(() => {
+let hubOpen = Promise.resolve();
+splash.cover = () => new Promise(covered => { hubOpen = loader.show(covered); });
+splash.run().then(async () => {
   menu.offscreen = false; menu.pills.style.display = 'flex';
   goHub();
   menu.setHidden(!!menu.busy);
-  if (!Tutorial.seen()) setTimeout(() => tutorial.open(), 500);
+  await hubOpen;
+  if (!Tutorial.seen()) setTimeout(() => { if (mode === 'hub') tutorial.open(); }, 300);
 });
 
 // ---------- "How did it go?" (RealLifeClient): on a later visit, once, when the hub is quiet ----------
@@ -308,6 +315,7 @@ const pacer = new FramePacer(renderer, look, {
 });
 window.__pacer = pacer;
 renderer.setAnimationLoop(t => {
+  if (loader.resting) { pacer.lastDraw = 0; lastT = t; return; }   // the loading screen's letters are moving: nobody sees the world now
   if (!pacer.frame(t)) return;
   const dt = Math.max(0, Math.min(0.05, (t - lastT) / 1000)); lastT = t;
   const now = (t - clock0) / 1000;
@@ -349,7 +357,7 @@ renderer.setAnimationLoop(t => {
   flags.update(camera);
   vehicles.far = quality.level === 'low' ? 480 : 900;
   vehicles.update(camera);
-  people.update(camera);
+  people.update(camera); park.update(camera);
   life.update(camera, mode === 'course' && run.alive && !busyWas && !menu.isOpen && !menu.hiddenGui ? controller.position : null);
   updateLod(camera.position);
   warmShaders();
@@ -371,4 +379,4 @@ renderer.setAnimationLoop(t => {
 });
 
 // for automated checks
-window.__bf = { mode: () => mode, startCourse, goHub, hub, menu, tutorial, splash, powerUps, look, quality, cityAudio, vehicles, signs, flags, life, people, smoke, renderer, scene, camera, env, cityEco, species, book, gear, trails, yards, controller, rcam, input, character, city, courses, run, wearer, avatarShop, designs, Save, Wallet };
+window.__bf = { mode: () => mode, startCourse, loader, goHub, hub, menu, tutorial, splash, powerUps, look, quality, cityAudio, vehicles, signs, flags, life, people, park, smoke, renderer, scene, camera, env, cityEco, species, book, gear, trails, yards, controller, rcam, input, character, city, courses, run, wearer, avatarShop, designs, Save, Wallet };

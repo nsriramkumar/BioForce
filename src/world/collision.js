@@ -86,8 +86,9 @@ export function buildCollider(city, { mode = 'solid' } = {}) {
       if (want) push(partTriangles(extra2.data, o), false);
     }
   }
+  const keep = meta.keepNodes && new Set(meta.keepNodes);   // the others are moving vehicles or gone (city.js): nothing stands there
   const unionList = mode === 'camera'
-    ? city.unionNodes.map((n, k) => (n.userData.transparency < 0.25 ? k : -1)).filter(k => k >= 0)
+    ? city.unionNodes.map((n, k) => (n.userData.transparency < 0.25 && (!keep || keep.has(k)) ? k : -1)).filter(k => k >= 0)
     : solid.unions;
   for (const k of unionList) {
     const node = city.unionNodes[k];
