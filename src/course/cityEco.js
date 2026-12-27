@@ -1,7 +1,7 @@
 // The City litter clean-up, a port of BioForce's ServerScriptService.CityEco and CityEcoClient:
 //  - litter on the courses (6 / 8 / 10 pieces): walk up and pick it up (E, within 10 studs)
 //  - carry up to 3 pieces, then drop each into the right bin at a sorting station
-//    (♻️ Recycle / 🌱 Compost / 🗑️ Trash, within 7 studs). Milk jugs need a rinse at the 🚰 tap first (hold 1 s).
+//    (♻️ Recycle / 🌱 Compost / 🗑️ Trash, within 7 studs). Milk jugs need a rinse at the 🚰 tap first (one tap).
 //  - +25 Leaves for each piece sorted right, +5 more for the last piece of a course
 //  - a sorting station beside every checkpoint and at the finish
 // Like the Roblox server, what you picked up and sorted lasts for this visit (a page reload starts fresh).
@@ -90,7 +90,7 @@ export function buildCityEco(scene, billboards, content, data) {
       L.add({ size: [1.8, 2.4, 1.8], cf: basin, color: [235, 240, 245], collide: true });
       L.add({ shape: CYL, size: [1.4, 0.35, 0.35], cf: up(mul(tcf, CF(0, 3, -0.5))), color: [150, 160, 175] });
       L.add({ size: [0.35, 0.35, 0.9], cf: mul(tcf, CF(0, 3.6, -0.1)), color: [150, 160, 175] });
-      prompts.push({ kind: 'rinse', course, pos: posOf(basin), reach: 7, hold: 1, action: 'Rinse', object: '🚰 Rinse tap' });
+      prompts.push({ kind: 'rinse', course, pos: posOf(basin), reach: 7, hold: 0, action: 'Rinse', object: '🚰 Rinse tap' });
     }
   }
   for (const m of L.meshes()) group.add(m);

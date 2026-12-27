@@ -541,12 +541,12 @@ export class Run {
     if (this.phase === 'playing' && touches(B.finish, feet)) this.onLevelComplete();
     for (const t of B.trail) if (touches(t.box, feet) || t.surfaces.some(s => touches(s, feet))) this.trailTouch(t);
 
-    // habitat bridge prompt (ProximityPrompt, hold 0.8 s within 12 studs)
+    // habitat bridge prompt (ProximityPrompt, one tap within 12 studs)
     const h = c.habitat;
     const near = h && !h.grown && root.distanceTo(h.boxPos) <= h.h.reach;
     // ProximityPrompt Exclusivity OnePerButton: of the E prompts in reach, only the closest shows
     // (the habitat bridge, litter, the sorting bins and the rinse tap all use E)
-    let best = near ? { action: h.h.action, object: h.h.object, hold: h.h.hold, id: 'habitat', d: root.distanceTo(h.boxPos), at: v1.copy(h.boxPos).setY(h.boxPos.y + 1.5).clone() } : null;
+    let best = near ? { action: h.h.action, object: h.h.object, hold: 0, id: 'habitat', d: root.distanceTo(h.boxPos), at: v1.copy(h.boxPos).setY(h.boxPos.y + 1.5).clone() } : null;
     for (const p of this.cityEco ? this.cityEco.candidates(root) : []) if (!best || p.d < best.d) best = { ...p, at: p.pos };
     this.prompt.show(best, now, best && best.at);
 

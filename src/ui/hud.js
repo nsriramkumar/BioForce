@@ -75,7 +75,7 @@ export class Hud {
 }
 
 // Roblox ProximityPrompt (default look): key tile on the left, ObjectText over ActionText, a ring that fills
-// while you hold. Keyboard: hold the prompt's key (E, or F for the Eco Yard decoys). Touch or mouse: press and hold it.
+// while you hold (since 2026-12-27 every prompt fires on one tap, hold: 0). Keys: E, or F for the Eco Yard decoys.
 export class Prompt {
   constructor(billboards, key = 'E') {
     this.el = div(`display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.55);border-radius:10px;padding:8px 12px 8px 8px;

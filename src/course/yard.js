@@ -170,7 +170,7 @@ export class YardPrompts {
     if (!p) return null;
     const id = p.station + (p.correct ? ':do' : ':decoy');
     let i = this.cache.get(id);
-    if (!i) this.cache.set(id, i = { id, object: p.object, action: p.action, hold: p.hold, pos: new THREE.Vector3(...p.at) });
+    if (!i) this.cache.set(id, i = { id, object: p.object, action: p.action, hold: 0, pos: new THREE.Vector3(...p.at) });
     i.onTrigger = () => onAction(p.station, p.correct);
     return i;
   }
