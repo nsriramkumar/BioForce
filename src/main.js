@@ -28,6 +28,7 @@ import { loadVehicles } from './world/vehicles.js';
 import { loadSigns } from './world/signs.js';
 import { loadFlags } from './world/flags.js';
 import { loadLife } from './world/life.js';
+import { loadPeople } from './world/people.js';
 import { Look } from './world/look.js';
 import { Quality } from './world/quality.js';
 import { Smoke } from './world/effects.js';
@@ -65,6 +66,7 @@ const city = await step(loadCity(scene, './'), 4);
 const [vehicles, signs] = await step(Promise.all([loadVehicles(scene, './', { nodes: city.unionNodes, lowDetail: Quality.guess() === 'low' }), loadSigns(scene, billboards, './', { lowDetail: Quality.guess() === 'low' })]), 2);
 for (const [i, mesh] of signs.moving) vehicles.attach(i, mesh);
 const flags = await loadFlags(scene), life = await loadLife(scene, billboards, './', { lowDetail: Quality.guess() === 'low' });
+const people = await loadPeople(scene, './', { lowDetail: Quality.guess() === 'low' });
 // the city and its trees never move: their sun shadows are drawn once and reused (see shadowCache.js)
 const shadowStatics = [scene.getObjectByName('CityDrawn'), life.trees].filter(Boolean);
 const shadowCache = new ShadowCache(renderer, scene, env.sun, shadowStatics);
@@ -347,6 +349,7 @@ renderer.setAnimationLoop(t => {
   flags.update(camera);
   vehicles.far = quality.level === 'low' ? 480 : 900;
   vehicles.update(camera);
+  people.update(camera);
   life.update(camera, mode === 'course' && run.alive && !busyWas && !menu.isOpen && !menu.hiddenGui ? controller.position : null);
   updateLod(camera.position);
   warmShaders();
@@ -368,4 +371,4 @@ renderer.setAnimationLoop(t => {
 });
 
 // for automated checks
-window.__bf = { mode: () => mode, startCourse, goHub, hub, menu, tutorial, splash, powerUps, look, quality, cityAudio, vehicles, signs, flags, life, smoke, renderer, scene, camera, env, cityEco, species, book, gear, trails, yards, controller, rcam, input, character, city, courses, run, wearer, avatarShop, designs, Save, Wallet };
+window.__bf = { mode: () => mode, startCourse, goHub, hub, menu, tutorial, splash, powerUps, look, quality, cityAudio, vehicles, signs, flags, life, people, smoke, renderer, scene, camera, env, cityEco, species, book, gear, trails, yards, controller, rcam, input, character, city, courses, run, wearer, avatarShop, designs, Save, Wallet };
